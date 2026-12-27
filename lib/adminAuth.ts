@@ -2,9 +2,9 @@ import { createHmac, timingSafeEqual } from "crypto";
 
 export const ADMIN_COOKIE = "jv_admin";
 
-/** Server-only password. Falls back to the old public variable during migration. */
+/** Server-only password. Set ADMIN_PASSWORD in the server environment. */
 export function getAdminPassword(): string {
-  return process.env.ADMIN_PASSWORD || process.env.NEXT_PUBLIC_ADMIN_PASSWORD || "";
+  return process.env.ADMIN_PASSWORD || "";
 }
 
 function safeEqual(a: string, b: string): boolean {

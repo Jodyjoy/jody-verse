@@ -1,10 +1,18 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
-  ArrowLeft, Settings, Type, Moon, Sun, BookOpen,
-  AlignJustify, ChevronLeft, ChevronRight, X,
-  Minus, Plus, ScrollText, PanelLeft
+  ArrowLeft,
+  Settings,
+  Moon,
+  Sun,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  Minus,
+  Plus,
+  ScrollText,
 } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { useParams, useRouter } from "next/navigation";
@@ -13,26 +21,17 @@ import SocialStats from "./SocialStats";
 import BookmarkButton from "./BookmarkButton";
 import { motion, AnimatePresence } from "framer-motion";
 
-// ─────────────────────────────────────────────
-// SMART CONTENT FORMATTER
-// Fixes: all-caps text, missing paragraph breaks,
-// normalises quotes, removes double spaces,
-// auto-detects dialogue and indents it.
-// ─────────────────────────────────────────────
+/* ─── Smart content formatter (kept from the original reader) ─── */
 function formatChapterContent(raw: string): string {
   if (!raw) return "";
 
   let text = raw;
 
-  // 1. Decode common HTML entities that might come from Supabase
   text = text.replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"');
-
-  // 2. Normalise line endings
   text = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
 
-  // 3. Fix ALL-CAPS paragraphs: if a paragraph is >70% uppercase letters, convert to title-case sentence
   const paragraphs = text.split(/\n\n+/);
-  const fixed = paragraphs.map(para => {
+  const fixed = paragraphs.map((para) => {
     const trimmed = para.trim();
     if (!trimmed) return "";
 
@@ -41,46 +40,35 @@ function formatChapterContent(raw: string): string {
     const capRatio = letters.length > 0 ? upper.length / letters.length : 0;
 
     if (capRatio > 0.7 && letters.length > 10) {
-      // Convert to sentence case (first letter of each sentence capitalised)
-      return trimmed.toLowerCase().replace(/(^\s*\w|[.!?]\s+\w)/g, c => c.toUpperCase());
+      return trimmed.toLowerCase().replace(/(^\s*\w|[.!?]\s+\w)/g, (c) => c.toUpperCase());
     }
     return trimmed;
   });
 
   text = fixed.filter(Boolean).join("\n\n");
 
-  // 4. Smart paragraph detection: if there are very few \n\n but lots of \n,
-  //    treat single newlines as paragraph breaks (common in copy-paste scenarios)
   const doubleParagraphs = (text.match(/\n\n/g) || []).length;
   const singleNewlines = (text.match(/\n/g) || []).length;
   if (doubleParagraphs < 3 && singleNewlines > 5) {
     text = text.replace(/\n/g, "\n\n");
   }
 
-  // 5. Normalise multiple blank lines to exactly two
   text = text.replace(/\n{3,}/g, "\n\n");
-
-  // 6. Straighten curly quotes to consistent typographic quotes
-  text = text
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u201C\u201D]/g, '"');
-
-  // 7. Fix double spaces
+  text = text.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
   text = text.replace(/ {2,}/g, " ");
 
   return text.trim();
 }
 
-// Split formatted text into paragraph array for rendering
 function splitIntoParagraphs(text: string): string[] {
-  return text.split(/\n\n+/).map(p => p.trim()).filter(Boolean);
+  return text
+    .split(/\n\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
 }
 
-// ─────────────────────────────────────────────
-// TYPES
-// ─────────────────────────────────────────────
 type Theme = "dark" | "light" | "sepia";
-type Font  = "serif" | "sans" | "mono";
+type Font = "serif" | "sans" | "mono";
 
 interface ThemeConfig {
   bg: string;
@@ -90,93 +78,92 @@ interface ThemeConfig {
   headerBg: string;
   settingsBg: string;
   accent: string;
+  accentSoft: string;
   progressBar: string;
 }
 
 const THEMES: Record<Theme, ThemeConfig> = {
   dark: {
-    bg:          "#06040f",
-    text:        "#D4CCEE",
-    subtext:     "rgba(179,193,240,0.45)",
-    border:      "rgba(139,159,232,0.1)",
-    headerBg:    "rgba(6,4,15,0.88)",
-    settingsBg:  "rgba(12,9,28,0.96)",
-    accent:      "#8B9FE8",
-    progressBar: "linear-gradient(90deg, #5546C8, #8B9FE8)",
+    bg: "#0a0a0c",
+    text: "#e9e4d8",
+    subtext: "#8f8a80",
+    border: "#23232b",
+    headerBg: "rgba(10,10,12,0.88)",
+    settingsBg: "rgba(17,17,22,0.97)",
+    accent: "#38BDF8",
+    accentSoft: "rgba(56,189,248,0.12)",
+    progressBar: "linear-gradient(90deg, #0ea5e9, #7dd3fc)",
   },
   light: {
-    bg:          "#FAFAF7",
-    text:        "#1A1814",
-    subtext:     "rgba(26,24,20,0.45)",
-    border:      "rgba(26,24,20,0.1)",
-    headerBg:    "rgba(250,250,247,0.88)",
-    settingsBg:  "rgba(245,244,238,0.97)",
-    accent:      "#5546C8",
-    progressBar: "linear-gradient(90deg, #3D2FA0, #5546C8)",
+    bg: "#faf8f3",
+    text: "#1a1915",
+    subtext: "rgba(26,25,21,0.5)",
+    border: "rgba(26,25,21,0.1)",
+    headerBg: "rgba(250,248,243,0.9)",
+    settingsBg: "rgba(255,255,255,0.98)",
+    accent: "#0e7490",
+    accentSoft: "rgba(14,116,144,0.1)",
+    progressBar: "linear-gradient(90deg, #0e7490, #38bdf8)",
   },
   sepia: {
-    bg:          "#F2E8D9",
-    text:        "#3E2A14",
-    subtext:     "rgba(62,42,20,0.5)",
-    border:      "rgba(62,42,20,0.12)",
-    headerBg:    "rgba(242,232,217,0.9)",
-    settingsBg:  "rgba(236,224,205,0.97)",
-    accent:      "#9A6B2E",
-    progressBar: "linear-gradient(90deg, #C9973A, #F0C060)",
+    bg: "#f3ead9",
+    text: "#3c2a15",
+    subtext: "rgba(60,42,21,0.55)",
+    border: "rgba(60,42,21,0.14)",
+    headerBg: "rgba(243,234,217,0.92)",
+    settingsBg: "rgba(248,241,228,0.98)",
+    accent: "#9a5b1e",
+    accentSoft: "rgba(154,91,30,0.1)",
+    progressBar: "linear-gradient(90deg, #9a5b1e, #d9a441)",
   },
 };
 
 const FONTS: Record<Font, string> = {
-  serif: "'Georgia', 'Times New Roman', serif",
-  sans:  "'DM Sans', 'Helvetica Neue', sans-serif",
-  mono:  "'Courier New', 'Courier', monospace",
+  serif: "var(--font-serif), Georgia, 'Times New Roman', serif",
+  sans: "var(--font-sans), 'Helvetica Neue', sans-serif",
+  mono: "'Courier New', 'Courier', monospace",
 };
 
 const FONT_LABELS: Record<Font, string> = {
   serif: "Serif",
-  sans:  "Sans",
-  mono:  "Mono",
+  sans: "Sans",
+  mono: "Mono",
 };
 
-// ─────────────────────────────────────────────
-// COMPONENT
-// ─────────────────────────────────────────────
+const ACCENT = "#38BDF8";
+
 export default function NovelReader() {
   const { id } = useParams();
-  const router  = useRouter();
+  const router = useRouter();
 
-  // — Reading settings —
-  const [textSize,    setTextSize]    = useState(18);
-  const [lineHeight,  setLineHeight]  = useState(1.9);
-  const [theme,       setTheme]       = useState<Theme>("dark");
-  const [font,        setFont]        = useState<Font>("serif");
-  const [maxWidth,    setMaxWidth]    = useState(680); // px
+  const [textSize, setTextSize] = useState(18);
+  const [lineHeight, setLineHeight] = useState(1.9);
+  const [theme, setTheme] = useState<Theme>("dark");
+  const [font, setFont] = useState<Font>("serif");
+  const [maxWidth, setMaxWidth] = useState(680);
 
-  // — UI state —
   const [showSettings, setShowSettings] = useState(false);
-  const [showHeader,   setShowHeader]   = useState(true);
-  const [showTOC,      setShowTOC]      = useState(false);
+  const [showHeader, setShowHeader] = useState(true);
+  const [showTOC, setShowTOC] = useState(false);
   const [readProgress, setReadProgress] = useState(0);
 
-  // — Data —
   const [chapterTitle, setChapterTitle] = useState("Loading...");
-  const [paragraphs,   setParagraphs]   = useState<string[]>([]);
-  const [loading,      setLoading]      = useState(true);
-  const [prevChapter,  setPrevChapter]  = useState<number | null>(null);
-  const [nextChapter,  setNextChapter]  = useState<number | null>(null);
-  const [allChapters,  setAllChapters]  = useState<{ chapter_number: number; title: string }[]>([]);
+  const [paragraphs, setParagraphs] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [prevChapter, setPrevChapter] = useState<number | null>(null);
+  const [nextChapter, setNextChapter] = useState<number | null>(null);
+  const [allChapters, setAllChapters] = useState<{ chapter_number: number; title: string }[]>([]);
 
-  const lastScrollY   = useRef(0);
-  const contentRef    = useRef<HTMLDivElement>(null);
-  const uniqueSlug    = `novel-${id}`;
-  const currentNum    = Number(id);
-  const tc            = THEMES[theme];
+  const lastScrollY = useRef(0);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const uniqueSlug = `novel-${id}`;
+  const currentNum = Number(id);
+  const tc = THEMES[theme];
 
-  // ── DATA FETCH ──────────────────────────────
+  /* ── Fetch chapter + TOC ── */
   useEffect(() => {
     if (!id) return;
     const fetchData = async () => {
-      // Fetch current chapter
       const { data, error } = await supabase
         .from("novel_chapters")
         .select("*")
@@ -196,7 +183,6 @@ export default function NovelReader() {
         localStorage.setItem("user_reading_history", JSON.stringify(history));
       }
 
-      // Fetch all chapters for TOC + prev/next
       const { data: chapters } = await supabase
         .from("novel_chapters")
         .select("chapter_number, title")
@@ -204,7 +190,7 @@ export default function NovelReader() {
 
       if (chapters) {
         setAllChapters(chapters);
-        const idx = chapters.findIndex(c => c.chapter_number === currentNum);
+        const idx = chapters.findIndex((c) => c.chapter_number === currentNum);
         setPrevChapter(idx > 0 ? chapters[idx - 1].chapter_number : null);
         setNextChapter(idx < chapters.length - 1 ? chapters[idx + 1].chapter_number : null);
       }
@@ -212,25 +198,25 @@ export default function NovelReader() {
       setLoading(false);
     };
     fetchData();
-  }, [id]);
+  }, [id, currentNum]);
 
-  // ── PERSIST SETTINGS ────────────────────────
+  /* ── Restore settings ── */
   useEffect(() => {
     const s = localStorage.getItem("novel_text_size");
     const t = localStorage.getItem("novel_theme") as Theme | null;
     const f = localStorage.getItem("novel_font") as Font | null;
     const lh = localStorage.getItem("novel_line_height");
     const mw = localStorage.getItem("novel_max_width");
-    if (s)  setTextSize(parseInt(s));
+    if (s) setTextSize(parseInt(s));
     if (lh) setLineHeight(parseFloat(lh));
     if (mw) setMaxWidth(parseInt(mw));
-    if (t && THEMES[t])   setTheme(t);
-    if (f && FONTS[f])    setFont(f);
+    if (t && THEMES[t]) setTheme(t);
+    if (f && FONTS[f]) setFont(f);
   }, []);
 
   const saveSetting = (key: string, val: string) => localStorage.setItem(key, val);
 
-  // ── SCROLL → HEADER + PROGRESS ─────────────
+  /* ── Scroll → header + progress ── */
   useEffect(() => {
     const handleScroll = () => {
       const cy = window.scrollY;
@@ -240,7 +226,7 @@ export default function NovelReader() {
       const el = contentRef.current;
       if (el) {
         const { top, height } = el.getBoundingClientRect();
-        const visible = Math.min(1, Math.max(0, (-top) / (height - window.innerHeight)));
+        const visible = Math.min(1, Math.max(0, -top / (height - window.innerHeight)));
         setReadProgress(Math.round(visible * 100));
       }
     };
@@ -248,386 +234,355 @@ export default function NovelReader() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // ── HELPERS ─────────────────────────────────
   const changeSize = (d: number) => {
     const v = Math.max(14, Math.min(28, textSize + d));
-    setTextSize(v); saveSetting("novel_text_size", String(v));
+    setTextSize(v);
+    saveSetting("novel_text_size", String(v));
   };
   const changeLineHeight = (d: number) => {
     const v = Math.round(Math.max(1.4, Math.min(2.4, lineHeight + d)) * 10) / 10;
-    setLineHeight(v); saveSetting("novel_line_height", String(v));
+    setLineHeight(v);
+    saveSetting("novel_line_height", String(v));
   };
   const changeMaxWidth = (v: number) => {
-    setMaxWidth(v); saveSetting("novel_max_width", String(v));
+    setMaxWidth(v);
+    saveSetting("novel_max_width", String(v));
   };
-  const changeTheme = (t: Theme) => { setTheme(t); saveSetting("novel_theme", t); };
-  const changeFont  = (f: Font)  => { setFont(f);  saveSetting("novel_font", f); };
+  const changeTheme = (t: Theme) => {
+    setTheme(t);
+    saveSetting("novel_theme", t);
+  };
+  const changeFont = (f: Font) => {
+    setFont(f);
+    saveSetting("novel_font", f);
+  };
 
   const navigateTo = (num: number) => router.push(`/novel/${num}`);
 
-  // ─────────────────────────────────────────────
-  // LOADING STATE
-  // ─────────────────────────────────────────────
   if (loading) {
     return (
-      <div style={{ minHeight: "100vh", background: "#06040f", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20 }}>
-        <style>{`@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=DM+Sans:wght@300;400;600&display=swap');`}</style>
-        <div style={{ width: 48, height: 48, borderRadius: "50%", border: "2px solid rgba(139,159,232,0.2)", borderTop: "2px solid #8B9FE8", animation: "spin 1s linear infinite" }} />
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-        <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 11, letterSpacing: "0.3em", textTransform: "uppercase", color: "rgba(139,159,232,0.5)" }}>
-          Loading Chapter {id}…
-        </p>
-      </div>
+      <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-ink">
+        <div
+          className="h-11 w-11 animate-spin rounded-full border-2 border-white/10"
+          style={{ borderTopColor: ACCENT }}
+        />
+        <p className="eyebrow">Loading chapter {String(id)}…</p>
+      </main>
     );
   }
 
-  // ─────────────────────────────────────────────
-  // RENDER
-  // ─────────────────────────────────────────────
+  const pillStyle = (on: boolean): React.CSSProperties =>
+    on
+      ? { background: tc.accent, borderColor: tc.accent, color: "#0a0a0c" }
+      : { background: "transparent", borderColor: tc.border, color: tc.subtext };
+
   return (
-    <div style={{ minHeight: "100vh", background: tc.bg, color: tc.text, transition: "background 0.4s ease, color 0.4s ease", fontFamily: FONTS[font] }}>
-
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=DM+Sans:wght@300;400;500;600;700&display=swap');
-
-        * { box-sizing: border-box; }
-
-        /* Progress bar */
-        #read-progress-bar {
-          position: fixed; top: 0; left: 0; height: 2px; z-index: 100;
-          transition: width 0.2s ease;
-        }
-
-        /* Selection colour */
-        ::selection { background: rgba(139,159,232,0.25); }
-
-        /* Paragraph style */
-        .novel-para {
-          margin: 0;
-          text-indent: 1.8em;
-        }
-        .novel-para:first-child { text-indent: 0; }
-
-        /* Dialogue paragraph: no indent, slight left padding */
-        .novel-dialogue {
-          margin: 0;
-          padding-left: 0.5em;
-          border-left: 2px solid;
-          text-indent: 0;
-        }
-
-        /* Chapter nav button */
-        .nav-btn {
-          display: inline-flex; align-items: center; gap: 8px;
-          padding: 12px 20px; border-radius: 100px;
-          font-family: 'DM Sans', sans-serif;
-          font-weight: 700; font-size: 11px;
-          letter-spacing: 0.18em; text-transform: uppercase;
-          cursor: pointer; transition: all 0.25s ease;
-          border: 1px solid; text-decoration: none;
-        }
-
-        /* Settings row */
-        .setting-label {
-          font-family: 'DM Sans', sans-serif;
-          font-size: 9px; font-weight: 700;
-          letter-spacing: 0.3em; text-transform: uppercase;
-          margin-bottom: 10px; display: block;
-          opacity: 0.5;
-        }
-
-        .pill-btn {
-          flex: 1; padding: 9px 6px; border-radius: 10px;
-          border: 1px solid transparent;
-          font-family: 'DM Sans', sans-serif;
-          font-size: 10px; font-weight: 700;
-          cursor: pointer; transition: all 0.2s ease;
-          text-align: center;
-        }
-
-        /* TOC item */
-        .toc-item {
-          display: flex; align-items: center; gap: 12px;
-          padding: 13px 16px; border-radius: 12px;
-          cursor: pointer; transition: background 0.2s ease;
-          text-decoration: none;
-        }
-        .toc-item:hover { background: rgba(139,159,232,0.07); }
-        .toc-item.active { background: rgba(139,159,232,0.12); }
-      `}</style>
-
-      {/* ── PROGRESS BAR ── */}
+    <div
+      className="min-h-screen transition-colors duration-300"
+      style={{ background: tc.bg, color: tc.text, fontFamily: FONTS[font] }}
+    >
+      {/* Progress bar */}
       <div
-        id="read-progress-bar"
+        className="fixed left-0 top-0 z-[100] h-0.5 transition-[width] duration-200"
         style={{ width: `${readProgress}%`, background: tc.progressBar }}
       />
 
-      {/* ── HEADER ── */}
+      {/* Header */}
       <motion.header
-        animate={{ y: showHeader ? 0 : -72 }}
-        transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
-        style={{
-          position: "fixed", top: 0, left: 0, width: "100%", height: 64,
-          background: tc.headerBg, borderBottom: `1px solid ${tc.border}`,
-          backdropFilter: "blur(24px)", WebkitBackdropFilter: "blur(24px)",
-          zIndex: 50, display: "flex", alignItems: "center",
-          justifyContent: "space-between", padding: "0 20px"
-        }}
+        animate={{ y: showHeader ? 0 : -76 }}
+        transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+        className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between gap-3 px-4 backdrop-blur-xl"
+        style={{ background: tc.headerBg, borderBottom: `1px solid ${tc.border}` }}
       >
         <button
+          type="button"
+          aria-label="Back to novel library"
           onClick={() => router.push("/novel")}
-          style={{
-            background: "none", border: "none", cursor: "pointer",
-            color: tc.text, padding: 8, borderRadius: "50%", display: "flex"
-          }}
+          className="flex h-10 w-10 items-center justify-center rounded-full transition-colors"
+          style={{ color: tc.text }}
         >
-          <ArrowLeft size={20} />
+          <ArrowLeft size={19} />
         </button>
 
-        {/* Title — hidden on very small screens */}
-        <div style={{ textAlign: "center", flex: 1, padding: "0 12px" }}>
-          <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 9, letterSpacing: "0.28em", textTransform: "uppercase", color: tc.subtext, marginBottom: 2 }}>
-            Tales of the 47 · Ch. {id}
+        <div className="min-w-0 flex-1 text-center">
+          <p
+            className="truncate font-display text-[10px] font-semibold uppercase tracking-[0.24em]"
+            style={{ color: tc.subtext }}
+          >
+            Tales of the 47 · Ch. {String(id)}
           </p>
-          <p style={{ fontFamily: "'Cinzel', serif", fontSize: 12, fontWeight: 700, color: tc.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 200, margin: "0 auto" }}>
+          <p
+            className="mx-auto mt-0.5 max-w-[240px] truncate text-sm font-semibold"
+            style={{ color: tc.text, fontFamily: FONTS[font] }}
+          >
             {chapterTitle}
           </p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-          <BookmarkButton slug={uniqueSlug} title={`Tales of the 47: Ch ${id}`} type="novel" />
+        <div className="flex shrink-0 items-center gap-1">
+          <BookmarkButton slug={uniqueSlug} title={`Tales of the 47: Ch ${String(id)}`} type="novel" />
 
-          {/* TOC toggle */}
           <button
-            onClick={() => { setShowTOC(!showTOC); setShowSettings(false); }}
-            style={{ background: "none", border: "none", cursor: "pointer", color: tc.text, padding: 8, borderRadius: "50%", display: "flex" }}
-            title="Table of Contents"
+            type="button"
+            title="Table of contents"
+            onClick={() => {
+              setShowTOC((v) => !v);
+              setShowSettings(false);
+            }}
+            className="flex h-10 w-10 items-center justify-center rounded-full transition-colors"
+            style={{ color: tc.text, background: showTOC ? tc.accentSoft : "transparent" }}
           >
-            <ScrollText size={20} />
+            <ScrollText size={19} />
           </button>
 
-          {/* Settings toggle */}
           <button
-            onClick={() => { setShowSettings(!showSettings); setShowTOC(false); }}
-            style={{ background: "none", border: "none", cursor: "pointer", color: tc.text, padding: 8, borderRadius: "50%", display: "flex" }}
+            type="button"
             title="Reading settings"
+            onClick={() => {
+              setShowSettings((v) => !v);
+              setShowTOC(false);
+            }}
+            className="flex h-10 w-10 items-center justify-center rounded-full transition-colors"
+            style={{ color: tc.text, background: showSettings ? tc.accentSoft : "transparent" }}
           >
-            <Settings size={20} />
+            <Settings size={19} />
           </button>
         </div>
       </motion.header>
 
-      {/* ── SETTINGS PANEL ── */}
+      {/* Settings panel */}
       <AnimatePresence>
         {showSettings && (
-          <motion.div
-            initial={{ opacity: 0, y: -12, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -12, scale: 0.97 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            style={{
-              position: "fixed", top: 72, right: 16,
-              width: "min(300px, calc(100vw - 32px))",
-              background: tc.settingsBg,
-              border: `1px solid ${tc.border}`,
-              borderRadius: 20, padding: 22,
-              boxShadow: "0 20px 60px rgba(0,0,0,0.35)",
-              zIndex: 48, backdropFilter: "blur(24px)"
-            }}
-          >
-            {/* Close */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-              <span style={{ fontFamily: "'Cinzel', serif", fontWeight: 700, fontSize: 13, color: tc.text }}>Reading Settings</span>
-              <button onClick={() => setShowSettings(false)} style={{ background: "none", border: "none", cursor: "pointer", color: tc.subtext, display: "flex" }}>
-                <X size={16} />
-              </button>
-            </div>
-
-            {/* Font size */}
-            <div style={{ marginBottom: 18 }}>
-              <span className="setting-label" style={{ color: tc.text }}>Text Size — {textSize}px</span>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, background: `${tc.border}`, borderRadius: 12, padding: "6px 10px", border: `1px solid ${tc.border}` }}>
-                <button onClick={() => changeSize(-2)} style={{ background: "none", border: "none", cursor: "pointer", color: tc.subtext, display: "flex", padding: 6 }}><Minus size={14} /></button>
-                <div style={{ flex: 1, textAlign: "center", fontFamily: "'DM Sans'", fontWeight: 700, fontSize: 13, color: tc.text }}>{textSize}px</div>
-                <button onClick={() => changeSize(2)} style={{ background: "none", border: "none", cursor: "pointer", color: tc.subtext, display: "flex", padding: 6 }}><Plus size={14} /></button>
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setShowSettings(false)} />
+            <motion.div
+              initial={{ opacity: 0, y: -10, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.97 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="fixed right-4 top-[72px] z-50 w-[min(320px,calc(100vw-32px))] rounded-2xl p-5 shadow-2xl"
+              style={{ background: tc.settingsBg, border: `1px solid ${tc.border}`, backdropFilter: "blur(20px)" }}
+            >
+              <div className="mb-5 flex items-center justify-between">
+                <span className="font-display text-sm font-semibold uppercase tracking-[0.14em]">
+                  Reading settings
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowSettings(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full"
+                  style={{ color: tc.subtext, background: tc.accentSoft }}
+                >
+                  <X size={15} />
+                </button>
               </div>
-            </div>
 
-            {/* Line height */}
-            <div style={{ marginBottom: 18 }}>
-              <span className="setting-label" style={{ color: tc.text }}>Line Spacing — {lineHeight}x</span>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, borderRadius: 12, padding: "6px 10px", border: `1px solid ${tc.border}` }}>
-                <button onClick={() => changeLineHeight(-0.1)} style={{ background: "none", border: "none", cursor: "pointer", color: tc.subtext, display: "flex", padding: 6 }}><Minus size={14} /></button>
-                <div style={{ flex: 1, textAlign: "center", fontFamily: "'DM Sans'", fontWeight: 700, fontSize: 13, color: tc.text }}>{lineHeight}×</div>
-                <button onClick={() => changeLineHeight(0.1)} style={{ background: "none", border: "none", cursor: "pointer", color: tc.subtext, display: "flex", padding: 6 }}><Plus size={14} /></button>
-              </div>
-            </div>
-
-            {/* Reading width */}
-            <div style={{ marginBottom: 18 }}>
-              <span className="setting-label" style={{ color: tc.text }}>Page Width</span>
-              <div style={{ display: "flex", gap: 6 }}>
-                {([560, 680, 820] as const).map(w => (
-                  <button key={w} className="pill-btn"
-                    onClick={() => changeMaxWidth(w)}
-                    style={{
-                      background: maxWidth === w ? tc.accent : "transparent",
-                      border: `1px solid ${maxWidth === w ? tc.accent : tc.border}`,
-                      color: maxWidth === w ? "#fff" : tc.subtext
-                    }}
-                  >
-                    {w === 560 ? "Narrow" : w === 680 ? "Normal" : "Wide"}
+              {/* Text size */}
+              <div className="mb-4">
+                <span className="mb-2 block font-display text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: tc.subtext }}>
+                  Text size · {textSize}px
+                </span>
+                <div className="flex items-center gap-2 rounded-xl border p-1.5" style={{ borderColor: tc.border }}>
+                  <button type="button" onClick={() => changeSize(-2)} className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ color: tc.subtext, background: tc.accentSoft }}>
+                    <Minus size={14} />
                   </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Font face */}
-            <div style={{ marginBottom: 18 }}>
-              <span className="setting-label" style={{ color: tc.text }}>Typeface</span>
-              <div style={{ display: "flex", gap: 6 }}>
-                {(["serif", "sans", "mono"] as Font[]).map(f => (
-                  <button key={f} className="pill-btn"
-                    onClick={() => changeFont(f)}
-                    style={{
-                      background: font === f ? tc.accent : "transparent",
-                      border: `1px solid ${font === f ? tc.accent : tc.border}`,
-                      color: font === f ? "#fff" : tc.subtext,
-                      fontFamily: FONTS[f]
-                    }}
-                  >
-                    {FONT_LABELS[f]}
+                  <div className="flex-1 text-center text-sm font-semibold">{textSize}px</div>
+                  <button type="button" onClick={() => changeSize(2)} className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ color: tc.subtext, background: tc.accentSoft }}>
+                    <Plus size={14} />
                   </button>
-                ))}
+                </div>
               </div>
-            </div>
 
-            {/* Theme */}
-            <div>
-              <span className="setting-label" style={{ color: tc.text }}>Theme</span>
-              <div style={{ display: "flex", gap: 6 }}>
-                {([
-                  { key: "dark",  label: "Dark",  icon: <Moon size={14} /> },
-                  { key: "light", label: "Light", icon: <Sun size={14} /> },
-                  { key: "sepia", label: "Sepia", icon: <BookOpen size={14} /> },
-                ] as { key: Theme; label: string; icon: React.ReactNode }[]).map(({ key, label, icon }) => (
-                  <button key={key} className="pill-btn"
-                    onClick={() => changeTheme(key)}
-                    style={{
-                      background: theme === key ? tc.accent : "transparent",
-                      border: `1px solid ${theme === key ? tc.accent : tc.border}`,
-                      color: theme === key ? "#fff" : tc.subtext,
-                      display: "flex", flexDirection: "column", alignItems: "center", gap: 4
-                    }}
-                  >
-                    {icon}
-                    <span style={{ fontSize: 8 }}>{label}</span>
+              {/* Line height */}
+              <div className="mb-4">
+                <span className="mb-2 block font-display text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: tc.subtext }}>
+                  Line spacing · {lineHeight}×
+                </span>
+                <div className="flex items-center gap-2 rounded-xl border p-1.5" style={{ borderColor: tc.border }}>
+                  <button type="button" onClick={() => changeLineHeight(-0.1)} className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ color: tc.subtext, background: tc.accentSoft }}>
+                    <Minus size={14} />
                   </button>
-                ))}
+                  <div className="flex-1 text-center text-sm font-semibold">{lineHeight}×</div>
+                  <button type="button" onClick={() => changeLineHeight(0.1)} className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ color: tc.subtext, background: tc.accentSoft }}>
+                    <Plus size={14} />
+                  </button>
+                </div>
               </div>
-            </div>
-          </motion.div>
+
+              {/* Page width */}
+              <div className="mb-4">
+                <span className="mb-2 block font-display text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: tc.subtext }}>
+                  Page width
+                </span>
+                <div className="flex gap-1.5">
+                  {([560, 680, 820] as const).map((w) => (
+                    <button
+                      key={w}
+                      type="button"
+                      onClick={() => changeMaxWidth(w)}
+                      className="flex-1 rounded-xl border py-2 text-[11px] font-semibold"
+                      style={pillStyle(maxWidth === w)}
+                    >
+                      {w === 560 ? "Narrow" : w === 680 ? "Normal" : "Wide"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Font */}
+              <div className="mb-4">
+                <span className="mb-2 block font-display text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: tc.subtext }}>
+                  Typeface
+                </span>
+                <div className="flex gap-1.5">
+                  {(["serif", "sans", "mono"] as Font[]).map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => changeFont(f)}
+                      className="flex-1 rounded-xl border py-2 text-[12px] font-semibold"
+                      style={{ ...pillStyle(font === f), fontFamily: FONTS[f] }}
+                    >
+                      {FONT_LABELS[f]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Theme */}
+              <div>
+                <span className="mb-2 block font-display text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: tc.subtext }}>
+                  Theme
+                </span>
+                <div className="flex gap-1.5">
+                  {(
+                    [
+                      { key: "dark", label: "Dark", icon: <Moon size={14} /> },
+                      { key: "light", label: "Light", icon: <Sun size={14} /> },
+                      { key: "sepia", label: "Sepia", icon: <BookOpen size={14} /> },
+                    ] as { key: Theme; label: string; icon: React.ReactNode }[]
+                  ).map(({ key, label, icon }) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => changeTheme(key)}
+                      className="flex flex-1 flex-col items-center gap-1 rounded-xl border py-2 text-[10px] font-semibold"
+                      style={pillStyle(theme === key)}
+                    >
+                      {icon}
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          </>
         )}
       </AnimatePresence>
 
-      {/* ── TABLE OF CONTENTS PANEL ── */}
+      {/* TOC */}
       <AnimatePresence>
         {showTOC && (
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            style={{
-              position: "fixed", top: 64, left: 0, bottom: 0,
-              width: "min(300px, 85vw)",
-              background: tc.settingsBg,
-              borderRight: `1px solid ${tc.border}`,
-              zIndex: 45, overflowY: "auto",
-              padding: "20px 12px"
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 8px", marginBottom: 16 }}>
-              <span style={{ fontFamily: "'Cinzel', serif", fontWeight: 700, fontSize: 13, color: tc.text }}>Chapters</span>
-              <button onClick={() => setShowTOC(false)} style={{ background: "none", border: "none", cursor: "pointer", color: tc.subtext, display: "flex" }}>
-                <X size={16} />
-              </button>
-            </div>
-            {allChapters.map(ch => (
-              <div
-                key={ch.chapter_number}
-                className={`toc-item ${ch.chapter_number === currentNum ? "active" : ""}`}
-                onClick={() => { router.push(`/novel/${ch.chapter_number}`); setShowTOC(false); }}
-              >
-                <span style={{
-                  width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  background: ch.chapter_number === currentNum ? tc.accent : `${tc.border}`,
-                  border: `1px solid ${tc.border}`,
-                  fontFamily: "'DM Sans'", fontSize: 10, fontWeight: 700,
-                  color: ch.chapter_number === currentNum ? "#fff" : tc.subtext
-                }}>
-                  {ch.chapter_number}
-                </span>
-                <span style={{ fontFamily: "'DM Sans'", fontSize: 13, fontWeight: ch.chapter_number === currentNum ? 600 : 400, color: tc.text, lineHeight: 1.4 }}>
-                  {ch.title}
-                </span>
+          <>
+            <div className="fixed inset-0 z-40 bg-black/50" onClick={() => setShowTOC(false)} />
+            <motion.aside
+              initial={{ opacity: 0, x: -24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -24 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="fixed bottom-0 left-0 top-16 z-50 w-[min(320px,85vw)] overflow-y-auto p-4"
+              style={{ background: tc.settingsBg, borderRight: `1px solid ${tc.border}`, backdropFilter: "blur(20px)" }}
+            >
+              <div className="mb-3 flex items-center justify-between px-1">
+                <span className="font-display text-sm font-semibold uppercase tracking-[0.14em]">Chapters</span>
+                <button
+                  type="button"
+                  onClick={() => setShowTOC(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full"
+                  style={{ color: tc.subtext, background: tc.accentSoft }}
+                >
+                  <X size={15} />
+                </button>
               </div>
-            ))}
-          </motion.div>
+              {allChapters.length === 0 && (
+                <p className="px-1 text-sm" style={{ color: tc.subtext }}>No other chapters yet.</p>
+              )}
+              {allChapters.map((ch) => {
+                const active = ch.chapter_number === currentNum;
+                return (
+                  <button
+                    key={ch.chapter_number}
+                    type="button"
+                    onClick={() => {
+                      router.push(`/novel/${ch.chapter_number}`);
+                      setShowTOC(false);
+                    }}
+                    className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors"
+                    style={{ background: active ? tc.accentSoft : "transparent" }}
+                  >
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-[11px] font-bold"
+                      style={
+                        active
+                          ? { background: tc.accent, color: "#0a0a0c" }
+                          : { border: `1px solid ${tc.border}`, color: tc.subtext }
+                      }
+                    >
+                      {ch.chapter_number}
+                    </span>
+                    <span
+                      className="truncate text-sm"
+                      style={{ color: tc.text, fontWeight: active ? 600 : 400 }}
+                    >
+                      {ch.title}
+                    </span>
+                  </button>
+                );
+              })}
+            </motion.aside>
+          </>
         )}
       </AnimatePresence>
 
-      {/* ── MAIN CONTENT ── */}
-      <div
-        ref={contentRef}
-        style={{ maxWidth: maxWidth, margin: "0 auto", padding: "100px 24px 80px" }}
-      >
-        {/* Chapter header */}
-        <div style={{ marginBottom: 52, borderBottom: `1px solid ${tc.border}`, paddingBottom: 36 }}>
-          <p style={{
-            fontFamily: "'DM Sans', sans-serif", fontWeight: 700,
-            fontSize: 9, letterSpacing: "0.38em", textTransform: "uppercase",
-            color: tc.accent, marginBottom: 12
-          }}>
+      {/* Main content */}
+      <div ref={contentRef} className="mx-auto px-6 pb-20 pt-28" style={{ maxWidth }}>
+        <div className="mb-12 border-b pb-8" style={{ borderColor: tc.border }}>
+          <p
+            className="font-display text-[10px] font-semibold uppercase tracking-[0.28em]"
+            style={{ color: tc.accent }}
+          >
             Tales of the 47 · Book I
           </p>
-          <h1 style={{
-            fontFamily: "'Cinzel', serif", fontWeight: 900,
-            fontSize: "clamp(26px, 5vw, 42px)",
-            lineHeight: 1.15, color: tc.text,
-            marginBottom: 16, letterSpacing: "0.01em"
-          }}>
+          <h1
+            className="mt-3 leading-[1.05]"
+            style={{
+              fontFamily: "var(--font-serif), Georgia, serif",
+              fontWeight: 400,
+              fontSize: "clamp(2rem, 5vw, 3.4rem)",
+              color: tc.text,
+            }}
+          >
             {chapterTitle}
           </h1>
-          {/* Decorative rule */}
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div style={{ height: 1, width: 60, background: `linear-gradient(90deg, ${tc.accent}, transparent)` }} />
-            <div style={{ width: 5, height: 5, borderRadius: "50%", background: tc.accent, opacity: 0.6 }} />
-            <div style={{ height: 1, width: 30, background: `linear-gradient(90deg, ${tc.accent}, transparent)`, opacity: 0.4 }} />
-          </div>
+          <p className="mt-4 font-display text-xs uppercase tracking-[0.18em]" style={{ color: tc.subtext }}>
+            Chapter {String(id)} · {readProgress}% read
+          </p>
         </div>
 
-        {/* Paragraphs */}
-        <article style={{ fontSize: `${textSize}px`, lineHeight: lineHeight, color: tc.text }}>
+        <article style={{ fontSize: `${textSize}px`, lineHeight }}>
           {paragraphs.map((para, i) => {
-            // Detect dialogue: starts with a quotation mark or dash
-            const isDialogue = /^["'"'—–-]/.test(para);
+            const isDialogue = /^["'—–-]/.test(para);
             return (
               <p
                 key={i}
-                className={isDialogue ? "novel-dialogue" : "novel-para"}
                 style={{
-                  marginBottom: `${lineHeight * 0.75}em`,
+                  marginBottom: `${lineHeight * 0.8}em`,
                   fontFamily: FONTS[font],
-                  textAlign: "justify",
-                  hyphens: "auto",
-                  WebkitHyphens: "auto",
-                  borderLeftColor: isDialogue ? tc.accent : undefined,
-                  borderLeftWidth: isDialogue ? 2 : undefined,
-                  borderLeftStyle: isDialogue ? "solid" : undefined,
-                  paddingLeft: isDialogue ? "0.75em" : undefined,
-                  opacity: isDialogue ? 0.95 : 1,
+                  textIndent: isDialogue || i === 0 ? 0 : "1.6em",
+                  paddingLeft: isDialogue ? "0.9em" : 0,
+                  borderLeft: isDialogue ? `2px solid ${tc.accent}` : undefined,
+                  color: tc.text,
+                  opacity: isDialogue ? 0.92 : 1,
                 }}
               >
                 {para}
@@ -636,49 +591,45 @@ export default function NovelReader() {
           })}
         </article>
 
-        {/* ── CHAPTER NAV ── */}
-        <div style={{ marginTop: 64, paddingTop: 40, borderTop: `1px solid ${tc.border}`, display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
+        {/* Chapter nav */}
+        <div
+          className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t pt-8"
+          style={{ borderColor: tc.border }}
+        >
           {prevChapter !== null ? (
             <button
-              className="nav-btn"
+              type="button"
               onClick={() => navigateTo(prevChapter)}
-              style={{ borderColor: tc.border, color: tc.subtext, background: "transparent" }}
+              className="inline-flex items-center gap-2 rounded-full border px-5 py-3 font-display text-xs font-semibold uppercase tracking-[0.14em] transition-colors"
+              style={{ borderColor: tc.border, color: tc.text }}
             >
-              <ChevronLeft size={14} /> Previous
+              <ChevronLeft size={15} /> Chapter {prevChapter}
             </button>
-          ) : <div />}
+          ) : (
+            <span />
+          )}
 
           {nextChapter !== null && (
             <button
-              className="nav-btn"
+              type="button"
               onClick={() => navigateTo(nextChapter)}
-              style={{
-                borderColor: tc.accent,
-                color: "#fff",
-                background: `linear-gradient(135deg, ${tc.accent}33, ${tc.accent}22)`,
-              }}
+              className="inline-flex items-center gap-2 rounded-full px-5 py-3 font-display text-xs font-semibold uppercase tracking-[0.14em]"
+              style={{ background: tc.accent, color: "#0a0a0c" }}
             >
-              Next Chapter <ChevronRight size={14} />
+              Chapter {nextChapter} <ChevronRight size={15} />
             </button>
           )}
         </div>
 
-        {/* ── PROGRESS BADGE ── */}
-        <div style={{ textAlign: "center", marginTop: 28 }}>
-          <span style={{
-            display: "inline-block", padding: "6px 14px", borderRadius: 100,
-            border: `1px solid ${tc.border}`,
-            fontFamily: "'DM Sans'", fontSize: 9, letterSpacing: "0.25em",
-            textTransform: "uppercase", color: tc.subtext
-          }}>
-            {readProgress}% read
-          </span>
-        </div>
-
-        {/* ── SOCIAL ── */}
-        <div style={{ marginTop: 64, paddingTop: 40, borderTop: `1px solid ${tc.border}` }}>
+        {/* Social + comments */}
+        <div
+          className="mt-14 rounded-2xl border border-white/10 bg-[#111116] p-6"
+          style={{ color: "#f5f1e8" }}
+        >
           <SocialStats slug={uniqueSlug} />
-          <CommentSection slug={uniqueSlug} />
+          <div className="mt-4">
+            <CommentSection slug={uniqueSlug} />
+          </div>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
-'use client';
+"use client";
 
-import { useDownload } from './DownloadProvider'; // 👈 Connect to the global engine
+import { Download, Trash2, RefreshCw, Loader2 } from "lucide-react";
+import { useDownload } from "./DownloadProvider";
 
 interface DownloadButtonProps {
   mangaId: number;
@@ -10,39 +11,61 @@ interface DownloadButtonProps {
 }
 
 export default function DownloadButton({ mangaId, chapterId, chapterNumber, title }: DownloadButtonProps) {
-  // Pull the engine controls from context
   const { startDownload, deleteDownload, checkStatus } = useDownload();
-  
-  // Get the current status for THIS specific chapter
   const { status, progress } = checkStatus(mangaId, chapterNumber);
 
   const handleAction = (e: React.MouseEvent) => {
     e.stopPropagation();
-    
-    if (status === 'saved') {
+
+    if (status === "saved") {
       if (confirm(`Remove Chapter ${chapterNumber} from offline?`)) {
         deleteDownload(mangaId, chapterNumber);
       }
-    } else if (status === 'idle' || status === 'error') {
+    } else if (status === "idle" || status === "error") {
       startDownload(mangaId, chapterId, chapterNumber, title);
     }
   };
 
+  const busy = status === "downloading" || status === "fetching";
+  const saved = status === "saved";
+
   return (
-    <button 
+    <button
+      type="button"
       onClick={handleAction}
-      disabled={status === 'downloading' || status === 'fetching'} 
-      className={`
-        px-3 py-1.5 rounded-lg font-bold text-xs transition-all z-20
-        ${status === 'saved' ? 'bg-red-900/20 text-red-400 border border-red-900/50 hover:bg-red-900/40' : 'bg-gray-800 text-gray-200 hover:bg-gray-700 border border-gray-700'}
-        ${status === 'fetching' || status === 'downloading' ? 'opacity-75 cursor-wait' : ''}
-      `}
+      disabled={busy}
+      title={saved ? "Remove from offline" : "Save for offline reading"}
+      className={`flex h-10 items-center gap-1.5 rounded-full border px-3.5 font-display text-[11px] font-semibold uppercase tracking-[0.1em] transition-colors ${
+        saved
+          ? "border-[#F87171]/35 bg-[#F87171]/10 text-[#F87171]"
+          : "border-line text-muted hover:border-[#3d3d4a] hover:text-paper"
+      } ${busy ? "cursor-wait opacity-70" : ""}`}
     >
-      {status === 'idle' && '⬇ Offline'}
-      {status === 'fetching' && '🔍 Finding...'}
-      {status === 'downloading' && `${progress}%`}
-      {status === 'saved' && '🗑️ Remove'}
-      {status === 'error' && '❌ Retry'}
+      {status === "idle" && (
+        <>
+          <Download size={13} /> Offline
+        </>
+      )}
+      {status === "fetching" && (
+        <>
+          <Loader2 size={13} className="animate-spin" /> Finding
+        </>
+      )}
+      {status === "downloading" && (
+        <>
+          <Loader2 size={13} className="animate-spin" /> {progress}%
+        </>
+      )}
+      {status === "saved" && (
+        <>
+          <Trash2 size={13} /> Saved
+        </>
+      )}
+      {status === "error" && (
+        <>
+          <RefreshCw size={13} /> Retry
+        </>
+      )}
     </button>
   );
 }

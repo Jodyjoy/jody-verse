@@ -1,90 +1,295 @@
 @import "tailwindcss";
 
-/* --- 1. JODY-VERSE OFFICIAL BRAND PALETTE (Tailwind v4 Config) --- */
+/* ─── Jody-verse design tokens ─────────────────────────────────── */
 @theme {
-  --color-void: #030206;         /* The deepest background */
-  --color-void-surface: #0D0914; /* For cards and modals */
-  --color-void-border: #1E182D;  /* For subtle borders */
-  
-  --color-rift-primary: #8B5CF6; /* Electric Violet */
-  --color-rift-glow: #A78BFA;
-  --color-rift-deep: #4C1D95;
-  
-  --color-tech-cyan: #06B6D4;
-  --color-tech-glow: #67E8F9;
-  
-  --color-heritage-gold: #F59E0B;
-  --color-heritage-bronze: #B45309;
+  --color-ink: #0a0a0c;
+  --color-ink-2: #111116;
+  --color-ink-3: #18181f;
+  --color-line: #212128;
+  --color-paper: #f5f1e8;
+  --color-muted: #a29d92;
+  --color-faint: #6e6a62;
+  --color-flame: #ff4d2e;
+  --color-flame-soft: #ff7a5c;
+  --color-gold: #f5b841;
+  --color-violet: #a78bfa;
+  --color-amber: #f5a524;
+  --color-rose: #ff6b9d;
+  --color-sky: #38bdf8;
 
-  /* Custom Physics Animations */
-  --animate-pulse-slow: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  --animate-float: float 6s ease-in-out infinite;
-
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
-  }
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
 }
 
-/* --- 2. GLOBAL SYSTEM BASES --- */
+/* ─── Base ─────────────────────────────────────────────────────── */
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background-color: var(--color-void);
-  color: #ffffff;
-  /* Prevents annoying elastic scroll bounce on mobile phones */
-  overscroll-behavior-y: none; 
-  /* Makes text rendering ultra-crisp on mobile screens */
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior-y: none;
 }
 
-/* --- 3. BRANDED TEXT SELECTION --- */
 ::selection {
-  background-color: rgba(139, 92, 246, 0.4); /* Rift Violet Translucent */
+  background: rgba(255, 77, 46, 0.35);
   color: #ffffff;
 }
 
-/* --- 4. PREMIUM SCROLLBARS --- */
-/* Sleek, thin scrollbar for desktop layout */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 10px;
+  height: 10px;
 }
-
 ::-webkit-scrollbar-track {
-  background: var(--color-void); 
+  background: var(--color-ink);
 }
-
 ::-webkit-scrollbar-thumb {
-  background: var(--color-void-border); 
-  border-radius: 10px;
+  background: #2b2b35;
+  border-radius: 999px;
+  border: 3px solid var(--color-ink);
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-rift-primary); 
+  background: #3d3d4a;
 }
 
-/* Completely hides the scrollbar on phones for a native app feel */
-@media (max-width: 768px) {
-  ::-webkit-scrollbar {
-    display: none;
+/* ─── Layout helpers ───────────────────────────────────────────── */
+.wrap {
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+@media (min-width: 768px) {
+  .wrap {
+    padding-inline: 2rem;
   }
 }
 
-/* --- 5. GRAPHIC PROTECTOR UTILITIES --- */
-/* Disables long-press saving on mobile devices to protect your comic files */
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-faint);
+}
+
+/* ─── Cards ────────────────────────────────────────────────────── */
+.card {
+  background: var(--color-ink-2);
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+}
+.card-hover {
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s, background 0.3s;
+}
+.card-hover:hover {
+  transform: translateY(-4px);
+  border-color: #363642;
+}
+
+/* ─── Buttons ──────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 44px;
+  padding: 0 1.3rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s, opacity 0.2s;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn-flame {
+  background: var(--color-flame);
+  color: #0a0a0c;
+}
+.btn-flame:hover:not(:disabled) {
+  background: var(--color-flame-soft);
+  transform: translateY(-1px);
+}
+.btn-paper {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.btn-paper:hover:not(:disabled) {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--color-paper);
+  border-color: var(--color-line);
+}
+.btn-ghost:hover:not(:disabled) {
+  border-color: #3d3d4a;
+  background: var(--color-ink-2);
+}
+.btn-accent {
+  background: transparent;
+  color: var(--color-paper);
+  border-color: var(--accent, var(--color-flame));
+}
+.btn-accent:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent, var(--color-flame)) 18%, transparent);
+}
+.btn-sm {
+  height: 36px;
+  padding: 0 0.9rem;
+  font-size: 0.6875rem;
+}
+
+/* ─── Chips / tags ─────────────────────────────────────────────── */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* ─── Form fields ──────────────────────────────────────────────── */
+.field {
+  width: 100%;
+  background: var(--color-ink);
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  padding: 0.8rem 1rem;
+  color: var(--color-paper);
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.field::placeholder {
+  color: var(--color-faint);
+}
+.field:focus {
+  border-color: rgba(255, 77, 46, 0.6);
+  box-shadow: 0 0 0 3px rgba(255, 77, 46, 0.12);
+}
+select.field option {
+  background: #14141a;
+}
+
+/* ─── Patterns & utilities ─────────────────────────────────────── */
+.dot-grid {
+  background-image: radial-gradient(rgba(245, 241, 232, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
 .no-save {
   -webkit-touch-callout: none;
   user-select: none;
 }
-/* Add these down inside your globals.css if you want clean class naming shortcuts */
-.font-display {
-  font-family: var(--font-bebas-neue), sans-serif;
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+}
+.text-balance {
+  text-wrap: balance;
 }
 
-.font-serif {
-  font-family: var(--font-cinzel), serif;
+/* ─── Animations ───────────────────────────────────────────────── */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
 }
-
-.font-body {
-  font-family: var(--font-dm-sans), sans-serif;
+.animate-marquee {
+  animation: marquee 36s linear infinite;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-rise {
+  animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-spin-slow {
+  animation: spin 1s linear infinite;
+}
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-ink-2);
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(245, 241, 232, 0.05), transparent);
+  animation: shimmer 1.6s infinite;
+}
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.5);
+  }
+  50% {
+    opacity: 0.7;
+    box-shadow: 0 0 0 5px rgba(52, 211, 153, 0);
+  }
+}
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #34d399;
+  animation: pulse-dot 2s ease-in-out infinite;
 }

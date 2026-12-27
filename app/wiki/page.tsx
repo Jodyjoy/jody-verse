@@ -1,373 +1,225 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { X, Zap, Activity, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { ArrowLeft, X, ChevronRight, Zap, Activity } from "lucide-react";
 import { characters } from "../../lib/wikiData";
-import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
-const SR_COLOR   = "#8B5CF6";
-const SR_RGB     = "139,92,246";
+const VIOLET = "#A78BFA";
+const VIOLET_RGB = "167,139,250";
+
+const STATS = [
+  { key: "strength", label: "Strength", color: "#F87171" },
+  { key: "intelligence", label: "Intelligence", color: "#38BDF8" },
+  { key: "speed", label: "Speed", color: VIOLET },
+] as const;
 
 export default function WikiPage() {
-  const [activeChar, setActiveChar] = useState<typeof characters[0] | null>(null);
+  const [activeChar, setActiveChar] = useState<(typeof characters)[0] | null>(null);
+
+  useEffect(() => {
+    if (!activeChar) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveChar(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeChar]);
 
   return (
-    <div style={{ minHeight: "100vh", background: "#03010C", color: "#fff", fontFamily: "'DM Sans', sans-serif" }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&display=swap');
-        .bb { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.04em; }
-        .halftone { background-image: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1px); background-size: 20px 20px; }
-
-        .char-card { transition: transform 0.32s cubic-bezier(0.16,1,0.3,1), box-shadow 0.32s; }
-        .char-card:hover { transform: translateY(-5px); box-shadow: 0 10px 32px rgba(139,92,246,0.22); }
-        .char-card:hover .card-tint { opacity: 0.55 !important; }
-        .char-card:hover .card-footer-hint { opacity: 1 !important; transform: translateY(0px) !important; }
-
-        .stat-bar { height: 3px; background: rgba(255,255,255,0.06); overflow: hidden; border-radius: 0; }
-
-        /* Modal responsive */
-        .modal-inner { display: flex; flex-direction: row; }
-        .modal-img   { width: 38%; flex-shrink: 0; min-height: 380px; }
-        .modal-body  { flex: 1; padding: 32px 28px; overflow-y: auto; }
-        @media (max-width: 640px) {
-          .modal-inner { flex-direction: column; }
-          .modal-img   { width: 100%; min-height: 240px; max-height: 240px; }
-          .modal-body  { padding: 22px 18px; }
-        }
-      `}</style>
-
-      {/* ── Backgrounds ── */}
-      <div className="halftone" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0 }} />
-      <div style={{
-        position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0,
-        background: `radial-gradient(ellipse 70% 40% at 50% 0%, rgba(${SR_RGB},0.08) 0%, transparent 60%)`,
-      }} />
-
-      {/* ── Sticky top bar ── */}
-      <div style={{
-        position: "sticky", top: 0, zIndex: 40,
-        background: "rgba(3,1,12,0.94)", backdropFilter: "blur(24px)",
-        borderBottom: "1px solid rgba(255,255,255,0.07)", padding: "13px 0",
-      }}>
-        <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 1.5rem", display: "flex", alignItems: "center", gap: 14 }}>
-          <Link href="/" style={{
-            width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center",
-            border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.04)",
-            borderRadius: 2, color: "rgba(255,255,255,0.55)", transition: "all 0.2s",
-          }}>
-            <ArrowLeft size={17} />
-          </Link>
-          <div>
-            <div className="bb" style={{ fontSize: 19, letterSpacing: "0.08em", color: "#fff", lineHeight: 1 }}>Character Archive</div>
-            <div style={{ fontSize: 10, color: "rgba(255,255,255,0.26)", marginTop: 2 }}>Jody-Verse · Spectral Rift</div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Main content ── */}
-      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "44px 1.5rem 80px", position: "relative", zIndex: 1 }}>
-
-        {/* Section header */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-          style={{ marginBottom: 40 }}
-        >
-          <div className="bb" style={{ fontSize: 9, letterSpacing: "0.42em", color: SR_COLOR, marginBottom: 8, opacity: 0.85 }}>
-            Spectral Rift
-          </div>
-          <h1 className="bb" style={{
-            fontSize: "clamp(34px,7vw,68px)", letterSpacing: "0.04em",
-            color: "#fff", lineHeight: 0.88, marginBottom: 14,
-          }}>
-            Characters
+    <main className="relative min-h-screen">
+      {/* Header */}
+      <section className="relative overflow-hidden border-b border-line">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ background: `radial-gradient(60% 70% at 80% 0%, rgba(${VIOLET_RGB},0.16), transparent 70%)` }}
+        />
+        <div className="dot-grid pointer-events-none absolute inset-0 opacity-50" />
+        <div className="wrap relative py-12 lg:py-16">
+          <p className="eyebrow" style={{ color: VIOLET }}>Spectral Rift · Archive</p>
+          <h1 className="mt-2 font-display text-5xl font-bold uppercase leading-none tracking-[-0.03em] sm:text-6xl">
+            Character{" "}
+            <span className="font-serif font-normal italic normal-case tracking-normal" style={{ color: VIOLET }}>
+              archive
+            </span>
           </h1>
-          <div style={{
-            width: 64, height: 2, background: SR_COLOR, marginBottom: 14,
-            boxShadow: `0 0 14px rgba(${SR_RGB},0.7)`,
-          }} />
-          <p style={{ fontSize: 12, color: "rgba(255,255,255,0.3)", letterSpacing: "0.06em", fontWeight: 300 }}>
-            {characters.length} characters · Spectral Rift universe
+          <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted">
+            Squad 7, their rivals and the things that live in the shadows. Tap a dossier to open the full
+            file.
           </p>
-        </motion.div>
+          <p className="mt-6 font-display text-[11px] uppercase tracking-[0.2em] text-faint">
+            {characters.length} dossiers
+          </p>
+        </div>
+      </section>
 
-        {/* ── Character grid ── */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
-          gap: 16,
-        }}>
+      {/* Grid */}
+      <section className="wrap py-10 lg:py-14">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {characters.map((char, idx) => (
-            <motion.div
+            <motion.button
               key={char.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.42, delay: idx * 0.065 }}
-              className="char-card"
+              type="button"
               onClick={() => setActiveChar(char)}
-              style={{
-                position: "relative", borderRadius: 2, overflow: "hidden",
-                border: `1px solid rgba(${SR_RGB},0.14)`,
-                cursor: "pointer", height: 340,
-                background: "#0A0A14",
-              }}
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: idx * 0.05 }}
+              className="group relative block aspect-[3/4] overflow-hidden rounded-2xl border border-line bg-ink-2 text-left transition-all duration-300 hover:-translate-y-1"
+              style={{ boxShadow: "0 0 0 0 transparent" }}
+              onMouseEnter={(e) => (e.currentTarget.style.borderColor = `rgba(${VIOLET_RGB},0.5)`)}
+              onMouseLeave={(e) => (e.currentTarget.style.borderColor = "")}
             >
-              {/* Character image */}
               <img
                 src={char.image}
                 alt={char.name}
-                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
+              <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/30 to-transparent" />
 
-              {/* Gradient overlay */}
-              <div
-                className="card-tint"
-                style={{
-                  position: "absolute", inset: 0,
-                  background: "linear-gradient(to top, rgba(3,1,12,0.95) 0%, rgba(3,1,12,0.35) 50%, transparent 100%)",
-                  opacity: 0.88, transition: "opacity 0.3s",
-                }}
-              />
-
-              {/* Role tag */}
-              <div style={{
-                position: "absolute", top: 12, left: 12,
-                padding: "3px 9px", borderRadius: 2,
-                border: `1px solid rgba(${SR_RGB},0.3)`,
-                background: `rgba(${SR_RGB},0.12)`,
-                fontSize: 8, letterSpacing: "0.18em", fontWeight: 600,
-                color: SR_COLOR, textTransform: "uppercase" as const,
-                backdropFilter: "blur(8px)",
-              }}>
+              <span
+                className="absolute left-3 top-3 rounded-full border px-2.5 py-1 font-display text-[9px] font-semibold uppercase tracking-[0.14em] backdrop-blur"
+                style={{ color: VIOLET, borderColor: `rgba(${VIOLET_RGB},0.35)`, background: "rgba(10,10,12,0.6)" }}
+              >
                 {char.role.split("/")[0].trim()}
-              </div>
+              </span>
 
-              {/* Bottom info */}
-              <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "14px 16px 18px", zIndex: 2 }}>
-                <div className="bb" style={{ fontSize: 28, letterSpacing: "0.04em", color: "#fff", lineHeight: 1, marginBottom: 3 }}>
+              <div className="absolute inset-x-0 bottom-0 p-4">
+                <p className="font-display text-2xl font-bold uppercase leading-none tracking-tight">
                   {char.name}
-                </div>
-                <div style={{ fontSize: 10, color: "rgba(255,255,255,0.32)", letterSpacing: "0.05em", lineHeight: 1.4 }}>
-                  {char.ability}
-                </div>
-                <div
-                  className="card-footer-hint"
-                  style={{
-                    display: "flex", alignItems: "center", gap: 4, marginTop: 9,
-                    fontSize: 9, fontWeight: 700, letterSpacing: "0.2em",
-                    color: SR_COLOR, textTransform: "uppercase" as const,
-                    opacity: 0, transform: "translateY(5px)", transition: "all 0.26s",
-                  }}
-                >
-                  View Profile <ChevronRight size={11} />
-                </div>
+                </p>
+                <p className="mt-1.5 line-clamp-2 text-[11px] leading-snug text-muted">{char.ability}</p>
+                <span className="mt-2.5 inline-flex items-center gap-1 font-display text-[10px] font-semibold uppercase tracking-[0.16em] text-flame opacity-0 transition-opacity group-hover:opacity-100">
+                  Open file <ArrowRight size={11} />
+                </span>
               </div>
-            </motion.div>
+            </motion.button>
           ))}
         </div>
-      </div>
 
-      {/* ── Character modal ── */}
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-ink-2 p-6">
+          <p className="text-sm text-muted">
+            More characters, locations and factions are on the way.
+          </p>
+          <Link href="/read?manga=1" className="btn btn-ghost btn-sm" style={{ ["--accent" as string]: VIOLET }}>
+            Read Spectral Rift <ArrowRight size={13} />
+          </Link>
+        </div>
+      </section>
+
+      {/* Dossier modal */}
       <AnimatePresence>
         {activeChar && (
-          <div style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" }}>
-
-            {/* Backdrop */}
+          <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
             <motion.div
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               onClick={() => setActiveChar(null)}
-              style={{ position: "absolute", inset: 0, background: "rgba(3,1,12,0.93)", backdropFilter: "blur(18px)" }}
+              className="absolute inset-0 bg-ink/85 backdrop-blur-md"
             />
 
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 20 }}
-              transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
-              className="modal-inner"
-              style={{
-                position: "relative", zIndex: 10,
-                width: "100%", maxWidth: 900,
-                background: "#08080F",
-                border: `1px solid rgba(${SR_RGB},0.22)`,
-                borderRadius: 2, overflow: "hidden",
-                maxHeight: "90vh",
-                boxShadow: `0 0 80px rgba(${SR_RGB},0.12), 5px 5px 0 rgba(${SR_RGB},0.08)`,
-              }}
+              initial={{ opacity: 0, y: 24, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 18, scale: 0.97 }}
+              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+              className="card relative z-10 grid max-h-[90vh] w-full max-w-4xl overflow-hidden bg-ink-2 md:grid-cols-[320px_1fr]"
+              style={{ borderColor: `rgba(${VIOLET_RGB},0.3)` }}
             >
-              {/* Close button */}
               <button
+                type="button"
+                aria-label="Close"
                 onClick={() => setActiveChar(null)}
-                style={{
-                  position: "absolute", top: 14, right: 14, zIndex: 50,
-                  width: 32, height: 32, borderRadius: 2,
-                  background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  color: "rgba(255,255,255,0.5)", cursor: "pointer", transition: "all 0.2s",
-                }}
+                className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-paper/15 bg-ink/70 text-paper backdrop-blur transition-colors hover:bg-ink"
               >
                 <X size={16} />
               </button>
 
-              {/* Left — image */}
-              <div className="modal-img" style={{ position: "relative", background: "#05050C" }}>
+              {/* Portrait */}
+              <div className="relative h-64 md:h-auto">
                 <img
                   src={activeChar.image}
                   alt={activeChar.fullName}
-                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                  className="h-full w-full object-cover"
                 />
-                {/* fade to right for desktop / fade down for mobile */}
-                <div style={{
-                  position: "absolute", inset: 0,
-                  background: "linear-gradient(to right, transparent 55%, #08080F 100%)",
-                }} />
-                <div style={{
-                  position: "absolute", inset: 0,
-                  background: "linear-gradient(to top, #08080F 0%, transparent 40%)",
-                }} />
+                <div className="absolute inset-0 bg-gradient-to-t from-ink-2 via-transparent to-transparent md:bg-gradient-to-r md:from-transparent md:via-transparent md:to-ink-2" />
               </div>
 
-              {/* Right — info */}
-              <div className="modal-body">
-
-                {/* Role badge */}
-                <div style={{
-                  display: "inline-flex", alignItems: "center", gap: 5, marginBottom: 14,
-                  padding: "3px 11px", borderRadius: 2,
-                  border: `1px solid rgba(${SR_RGB},0.35)`,
-                  background: `rgba(${SR_RGB},0.1)`,
-                  fontSize: 8, letterSpacing: "0.24em", fontWeight: 700,
-                  color: SR_COLOR, textTransform: "uppercase" as const,
-                }}>
+              {/* Info */}
+              <div className="overflow-y-auto p-6 sm:p-8">
+                <span
+                  className="inline-flex rounded-full border px-2.5 py-1 font-display text-[9px] font-semibold uppercase tracking-[0.16em]"
+                  style={{ color: VIOLET, borderColor: `rgba(${VIOLET_RGB},0.35)`, background: `rgba(${VIOLET_RGB},0.1)` }}
+                >
                   {activeChar.role}
-                </div>
+                </span>
 
-                {/* Name */}
-                <h2 className="bb" style={{
-                  fontSize: "clamp(26px,4vw,42px)", letterSpacing: "0.03em",
-                  color: "#fff", lineHeight: 0.9, marginBottom: 8,
-                }}>
+                <h2 className="mt-4 font-display text-3xl font-bold uppercase leading-[0.95] tracking-tight sm:text-4xl">
                   {activeChar.fullName}
                 </h2>
-                <div style={{
-                  width: 44, height: 2, background: SR_COLOR, marginBottom: 20,
-                  boxShadow: `0 0 10px rgba(${SR_RGB},0.65)`,
-                }} />
 
-                {/* Age */}
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" as const, marginBottom: 18 }}>
-                  <span style={{
-                    padding: "4px 12px", borderRadius: 2,
-                    border: "1px solid rgba(255,255,255,0.08)",
-                    fontSize: 10, color: "rgba(255,255,255,0.4)", letterSpacing: "0.1em",
-                  }}>
-                    Age {activeChar.age}
-                  </span>
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  <span className="chip">Age {activeChar.age}</span>
                 </div>
 
                 {/* Ability */}
-                <div style={{
-                  padding: "13px 15px", borderRadius: 2, marginBottom: 18,
-                  border: `1px solid rgba(${SR_RGB},0.22)`,
-                  background: `rgba(${SR_RGB},0.07)`,
-                }}>
-                  <div style={{
-                    fontSize: 8, letterSpacing: "0.28em", fontWeight: 700,
-                    color: `rgba(${SR_RGB},0.7)`, textTransform: "uppercase" as const,
-                    marginBottom: 7, display: "flex", alignItems: "center", gap: 5,
-                  }}>
-                    <Zap size={10} /> Ability
-                  </div>
-                  <div className="bb" style={{ fontSize: 17, letterSpacing: "0.04em", color: "#fff" }}>
+                <div
+                  className="mt-5 rounded-2xl border p-4"
+                  style={{ borderColor: `rgba(${VIOLET_RGB},0.25)`, background: `rgba(${VIOLET_RGB},0.07)` }}
+                >
+                  <p className="flex items-center gap-1.5 font-display text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: VIOLET }}>
+                    <Zap size={11} /> Ability
+                  </p>
+                  <p className="mt-1.5 font-display text-base font-semibold leading-snug">
                     {activeChar.ability}
-                  </div>
+                  </p>
                 </div>
 
-                {/* Biography */}
-                <div style={{ marginBottom: 20 }}>
-                  <div style={{
-                    fontSize: 8, letterSpacing: "0.28em", fontWeight: 700,
-                    color: "rgba(255,255,255,0.25)", textTransform: "uppercase" as const, marginBottom: 9,
-                  }}>
-                    Biography
-                  </div>
-                  <p style={{
-                    fontSize: 13, fontWeight: 300, color: "rgba(255,255,255,0.52)",
-                    lineHeight: 1.82,
-                    borderLeft: `2px solid rgba(${SR_RGB},0.4)`, paddingLeft: 13,
-                  }}>
+                {/* Bio */}
+                <div className="mt-5">
+                  <p className="eyebrow mb-2">Biography</p>
+                  <p
+                    className="text-sm leading-relaxed text-muted"
+                    style={{ borderLeft: `2px solid rgba(${VIOLET_RGB},0.4)`, paddingLeft: 14 }}
+                  >
                     {activeChar.bio}
                   </p>
                 </div>
 
                 {/* Stats */}
-                <div style={{
-                  padding: "16px 16px", borderRadius: 2,
-                  border: "1px solid rgba(255,255,255,0.06)",
-                  background: "rgba(255,255,255,0.02)",
-                }}>
-                  <div style={{
-                    fontSize: 8, letterSpacing: "0.28em", fontWeight: 700,
-                    color: "rgba(255,255,255,0.25)", textTransform: "uppercase" as const,
-                    marginBottom: 16, display: "flex", alignItems: "center", gap: 5,
-                  }}>
-                    <Activity size={10} /> Stats
-                  </div>
-
-                  {/* Strength */}
-                  <div style={{ marginBottom: 13 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
-                      <span style={{ fontSize: 9, fontWeight: 700, color: "#EF4444", letterSpacing: "0.2em" }}>STRENGTH</span>
-                      <span style={{ fontSize: 9, color: "rgba(255,255,255,0.3)", fontFamily: "monospace" }}>{activeChar.stats.strength}/10</span>
-                    </div>
-                    <div className="stat-bar">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${activeChar.stats.strength * 10}%` }}
-                        transition={{ duration: 0.72, delay: 0.15 }}
-                        style={{ height: "100%", background: "linear-gradient(to right, #EF4444, #F87171)" }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Intelligence */}
-                  <div style={{ marginBottom: 13 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
-                      <span style={{ fontSize: 9, fontWeight: 700, color: "#06B6D4", letterSpacing: "0.2em" }}>INTELLIGENCE</span>
-                      <span style={{ fontSize: 9, color: "rgba(255,255,255,0.3)", fontFamily: "monospace" }}>{activeChar.stats.intelligence}/10</span>
-                    </div>
-                    <div className="stat-bar">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${activeChar.stats.intelligence * 10}%` }}
-                        transition={{ duration: 0.72, delay: 0.27 }}
-                        style={{ height: "100%", background: "linear-gradient(to right, #06B6D4, #67E8F9)" }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Speed */}
-                  <div>
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
-                      <span style={{ fontSize: 9, fontWeight: 700, color: SR_COLOR, letterSpacing: "0.2em" }}>SPEED</span>
-                      <span style={{ fontSize: 9, color: "rgba(255,255,255,0.3)", fontFamily: "monospace" }}>{activeChar.stats.speed}/10</span>
-                    </div>
-                    <div className="stat-bar">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${activeChar.stats.speed * 10}%` }}
-                        transition={{ duration: 0.72, delay: 0.39 }}
-                        style={{ height: "100%", background: `linear-gradient(to right, ${SR_COLOR}, #A78BFA)` }}
-                      />
-                    </div>
-                  </div>
+                <div className="mt-6 rounded-2xl border border-line bg-ink p-4">
+                  <p className="mb-4 flex items-center gap-1.5 font-display text-[10px] font-semibold uppercase tracking-[0.2em] text-faint">
+                    <Activity size={11} /> Stats
+                  </p>
+                  {STATS.map((st, i) => {
+                    const value = activeChar.stats[st.key];
+                    return (
+                      <div key={st.key} className={i < STATS.length - 1 ? "mb-4" : ""}>
+                        <div className="mb-1.5 flex items-center justify-between">
+                          <span className="font-display text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: st.color }}>
+                            {st.label}
+                          </span>
+                          <span className="font-display text-[11px] text-muted">{value}/10</span>
+                        </div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-ink-3">
+                          <motion.div
+                            initial={{ width: 0 }}
+                            animate={{ width: `${value * 10}%` }}
+                            transition={{ duration: 0.7, delay: 0.12 + i * 0.1 }}
+                            className="h-full rounded-full"
+                            style={{ background: st.color }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-
               </div>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
-    </div>
+    </main>
   );
 }

@@ -1,58 +1,55 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "../lib/supabaseClient";
 import Link from "next/link";
-import { User, Loader2 } from "lucide-react";
+import { User } from "lucide-react";
+import { supabase } from "../lib/supabaseClient";
 
 export default function UserBadge() {
-  const [user, setUser] = useState<any>(null);
+  const [email, setEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const checkUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      setUser(user);
+    let active = true;
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!active) return;
+      setEmail(user?.email ?? null);
       setLoading(false);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setEmail(session?.user?.email ?? null);
+    });
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
     };
-    checkUser();
   }, []);
 
-  // 1. LOADING STATE (Small Spinner)
   if (loading) {
-    return (
-      <div className="w-10 h-10 rounded-full bg-gray-900 border border-gray-800 flex items-center justify-center animate-pulse">
-        <Loader2 size={16} className="text-gray-500 animate-spin" />
-      </div>
-    );
+    return <div className="h-10 w-24 animate-pulse rounded-full border border-line bg-ink-2" />;
   }
 
-  // 2. LOGGED IN STATE (Avatar)
-  if (user) {
-    const initial = user.email ? user.email[0].toUpperCase() : "A";
-    
+  if (email) {
+    const handle = email.split("@")[0];
     return (
-      <Link href="/account" title="My Profile">
-        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-600 to-purple-600 border-2 border-white/20 flex items-center justify-center shadow-[0_0_15px_rgba(59,130,246,0.5)] hover:scale-110 transition-transform cursor-pointer group relative">
-          
-          {/* The Initial */}
-          <span className="text-white font-bold text-lg drop-shadow-md">{initial}</span>
-          
-          {/* Online Dot */}
-          <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-black rounded-full"></div>
-        </div>
+      <Link
+        href="/account"
+        className="flex items-center gap-2 rounded-full border border-line bg-ink-2 py-1.5 pl-1.5 pr-4 transition-colors hover:border-[#3d3d4a]"
+      >
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-flame to-gold font-display text-xs font-bold text-ink">
+          {handle[0]?.toUpperCase() || "A"}
+        </span>
+        <span className="max-w-[110px] truncate font-display text-xs font-semibold tracking-wide">
+          {handle}
+        </span>
       </Link>
     );
   }
 
-  // 3. LOGGED OUT STATE (Login Icon)
   return (
-    <Link 
-      href="/login" 
-      className="w-12 h-12 rounded-full border border-gray-700 bg-black/50 hover:border-blue-500 hover:text-blue-500 hover:bg-blue-500/10 flex items-center justify-center transition-all duration-300"
-      title="Contractor Login"
-    >
-      <User size={20} />
+    <Link href="/login" className="btn btn-ghost btn-sm">
+      <User size={14} />
+      Sign in
     </Link>
   );
 }

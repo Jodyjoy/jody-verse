@@ -5,8 +5,8 @@ import { supabase } from "../lib/supabaseClient";
 import { Bookmark } from "lucide-react";
 
 interface Props {
-  slug: string;  // "manga-1"
-  title: string; // "Chapter 1"
+  slug: string;
+  title: string;
   type: "manga" | "novel";
 }
 
@@ -17,70 +17,56 @@ export default function BookmarkButton({ slug, title, type }: Props) {
 
   useEffect(() => {
     const checkStatus = async () => {
-      // 1. Get User
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) {
         setLoading(false);
         return;
       }
       setUserId(user.id);
 
-      // 2. Check if already bookmarked
       const { data } = await supabase
-        .from('bookmarks')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('slug', slug)
+        .from("bookmarks")
+        .select("*")
+        .eq("user_id", user.id)
+        .eq("slug", slug)
         .single();
 
       if (data) setSaved(true);
       setLoading(false);
     };
-
     checkStatus();
   }, [slug]);
 
   const toggleBookmark = async () => {
     if (!userId) {
-      alert("Login to save bookmarks!"); // Simple alert for now
+      alert("Sign in to save bookmarks.");
       return;
     }
-
-    // Optimistic UI Update (Instant feel)
     const newState = !saved;
     setSaved(newState);
 
     if (newState) {
-      // SAVE
-      await supabase.from('bookmarks').insert({
-        user_id: userId,
-        slug,
-        title,
-        type
-      });
+      await supabase.from("bookmarks").insert({ user_id: userId, slug, title, type });
     } else {
-      // REMOVE
-      await supabase.from('bookmarks').delete().eq('user_id', userId).eq('slug', slug);
+      await supabase.from("bookmarks").delete().eq("user_id", userId).eq("slug", slug);
     }
   };
 
-  if (loading) return <div className="w-8 h-8 bg-gray-800 rounded-full animate-pulse" />;
+  if (loading) return <div className="h-10 w-10 animate-pulse rounded-full border border-line bg-ink-2" />;
 
   return (
-    <button 
+    <button
+      type="button"
       onClick={toggleBookmark}
-      className={`p-3 rounded-full border transition-all duration-300 group ${
-        saved 
-          ? "bg-blue-600 border-blue-500 text-white shadow-[0_0_15px_rgba(37,99,235,0.5)]" 
-          : "bg-gray-900/80 border-gray-700 text-gray-400 hover:text-white hover:border-gray-500"
+      title={saved ? "Remove bookmark" : "Save chapter"}
+      aria-label={saved ? "Remove bookmark" : "Save chapter"}
+      className={`flex h-10 w-10 items-center justify-center rounded-full border transition-all ${
+        saved ? "border-flame bg-flame text-ink" : "border-line bg-ink-2 text-muted hover:text-paper"
       }`}
-      title={saved ? "Remove Bookmark" : "Save Chapter"}
     >
-      <Bookmark 
-        size={20} 
-        fill={saved ? "currentColor" : "none"} 
-        className={`transition-transform duration-300 ${saved ? "scale-110" : "group-hover:scale-110"}`} 
-      />
+      <Bookmark size={17} fill={saved ? "currentColor" : "none"} />
     </button>
   );
 }

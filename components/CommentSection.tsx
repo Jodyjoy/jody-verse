@@ -6,7 +6,7 @@ import { Send, User as UserIcon, Loader2 } from "lucide-react";
 
 interface Comment {
   id: number;
-  user_email: string; // We now track WHO sent it
+  user_email: string;
   content: string;
   created_at: string;
 }
@@ -15,43 +15,34 @@ export default function CommentSection({ slug }: { slug: string }) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState("");
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<any>(null); // STORE LOGGED IN USER
+  const [user, setUser] = useState<any>(null);
 
-  // 1. Fetch Comments & User Info
   useEffect(() => {
     const getData = async () => {
-      // Get Comments
       const { data } = await supabase
-        .from('comments')
-        .select('*')
-        .eq('slug', slug)
-        .order('created_at', { ascending: false });
+        .from("comments")
+        .select("*")
+        .eq("slug", slug)
+        .order("created_at", { ascending: false });
       if (data) setComments(data);
 
-      // Get User
-      const { data: { user } } = await supabase.auth.getUser();
-      setUser(user); // If null, they are anonymous
-      
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      setUser(user);
       setLoading(false);
     };
     getData();
   }, [slug]);
 
-  // 2. Post Comment (With Identity)
   const handlePost = async () => {
     if (!newComment.trim()) return;
-
-    // Use logged-in email OR "Anonymous"
-    const authorName = user ? user.email.split('@')[0] : "Anonymous";
+    const authorName = user ? user.email.split("@")[0] : "Anonymous";
 
     const { data, error } = await supabase
-        .from('comments')
-        .insert([{ 
-            slug, 
-            content: newComment, 
-            user_email: authorName // Save their actual name/email fragment
-        }])
-        .select();
+      .from("comments")
+      .insert([{ slug, content: newComment, user_email: authorName }])
+      .select();
 
     if (!error && data) {
       setComments([data[0], ...comments]);
@@ -60,72 +51,82 @@ export default function CommentSection({ slug }: { slug: string }) {
   };
 
   return (
-    <div className="mt-10 border-t border-gray-800 pt-6">
-      <h3 className="text-white font-bold mb-4 flex items-center gap-2">
-        <span className="bg-blue-600 w-2 h-6 rounded-full"></span>
-        Comms Channel ({comments.length})
+    <div className="border-t border-white/10 pt-5">
+      <h3 className="flex items-center gap-2 font-display text-sm font-semibold uppercase tracking-[0.14em]">
+        <span className="h-4 w-1 rounded-full bg-flame" />
+        Comments
+        <span className="font-normal text-muted">({comments.length})</span>
       </h3>
 
-      {/* INPUT AREA */}
-      <div className="flex gap-4 mb-8">
-        {/* Avatar: Show First Letter if logged in, else User Icon */}
-        <div className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center shrink-0 border border-gray-700">
-            {user ? (
-                <span className="text-blue-500 font-bold text-lg">{user.email[0].toUpperCase()}</span>
-            ) : (
-                <UserIcon size={20} className="text-gray-500" />
-            )}
+      {/* Input */}
+      <div className="mt-4 flex gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-ink-3">
+          {user ? (
+            <span className="font-display text-sm font-bold text-flame">
+              {user.email[0].toUpperCase()}
+            </span>
+          ) : (
+            <UserIcon size={17} className="text-faint" />
+          )}
         </div>
 
-        <div className="flex-1 relative">
-            <input 
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                placeholder={user ? `Speak your mind, ${user.email.split('@')[0]}...` : "Login to join the discussion..."}
-                className="w-full bg-gray-900 border border-gray-800 rounded-xl p-4 text-white focus:border-blue-500 outline-none pr-12 transition"
-                onKeyDown={(e) => e.key === 'Enter' && handlePost()}
-                disabled={!user} // OPTIONAL: Force login to comment?
-            />
-            <button 
-                onClick={handlePost}
-                disabled={!user || !newComment.trim()}
-                className="absolute right-2 top-2 p-2 bg-blue-600 rounded-lg text-white hover:bg-blue-500 disabled:opacity-50 disabled:bg-gray-800 transition"
-            >
-                <Send size={18} />
-            </button>
+        <div className="relative flex-1">
+          <input
+            value={newComment}
+            onChange={(e) => setNewComment(e.target.value)}
+            placeholder={user ? `Speak your mind, ${user.email.split("@")[0]}…` : "Sign in to join the discussion…"}
+            className="field pr-14"
+            onKeyDown={(e) => e.key === "Enter" && handlePost()}
+            disabled={!user}
+          />
+          <button
+            type="button"
+            onClick={handlePost}
+            disabled={!user || !newComment.trim()}
+            aria-label="Post comment"
+            className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-flame text-ink transition-opacity hover:opacity-90 disabled:bg-ink-3 disabled:text-faint"
+          >
+            <Send size={15} />
+          </button>
         </div>
       </div>
 
-      {/* LOGIN PROMPT (If not logged in) */}
       {!user && (
-          <div className="mb-6 p-3 bg-blue-900/20 border border-blue-900/50 rounded-lg text-center">
-              <p className="text-blue-400 text-sm">
-                  <a href="/login" className="font-bold underline">Login</a> to leave a comment.
-              </p>
-          </div>
+        <p className="mt-3 rounded-xl border border-line bg-ink px-4 py-3 text-center text-xs text-muted">
+          <a href="/login" className="font-semibold text-flame underline-offset-4 hover:underline">
+            Sign in
+          </a>{" "}
+          to leave a comment.
+        </p>
       )}
 
-      {/* COMMENT LIST */}
-      <div className="space-y-4">
+      {/* List */}
+      <div className="mt-5 space-y-4">
         {loading ? (
-            <div className="text-gray-600 flex items-center gap-2"><Loader2 className="animate-spin" size={16}/> Loading comms...</div>
+          <div className="flex items-center gap-2 text-xs text-faint">
+            <Loader2 size={14} className="animate-spin" /> Loading comments…
+          </div>
         ) : comments.length > 0 ? (
-            comments.map((c) => (
-                <div key={c.id} className="group flex gap-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gray-800 to-black border border-gray-800 flex items-center justify-center shrink-0">
-                         <span className="text-gray-400 font-bold text-sm">{c.user_email[0].toUpperCase()}</span>
-                    </div>
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-gray-300 font-bold text-sm">{c.user_email}</span>
-                            <span className="text-gray-600 text-xs">{new Date(c.created_at).toLocaleDateString()}</span>
-                        </div>
-                        <p className="text-gray-400 text-sm mt-1 group-hover:text-white transition">{c.content}</p>
-                    </div>
+          comments.map((c) => (
+            <div key={c.id} className="flex gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-gradient-to-br from-ink-3 to-ink">
+                <span className="font-display text-xs font-bold text-muted">
+                  {(c.user_email || "A")[0].toUpperCase()}
+                </span>
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold text-paper">{c.user_email}</span>
+                  <span className="text-[11px] text-faint">
+                    {new Date(c.created_at).toLocaleDateString("en-KE", { day: "numeric", month: "short" })}
+                  </span>
                 </div>
-            ))
+                <p className="mt-1 text-sm leading-relaxed text-muted">{c.content}</p>
+              </div>
+            </div>
+          ))
         ) : (
-            <div className="text-gray-600 italic text-sm">No signals detected yet. Be the first.</div>
+          <p className="text-sm italic text-faint">No signals yet. Be the first.</p>
         )}
       </div>
     </div>

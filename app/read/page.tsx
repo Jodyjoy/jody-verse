@@ -2,67 +2,86 @@
 
 import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { ArrowLeft, Trash2, BookOpen, ChevronRight, Check, Play } from "lucide-react";
+import {
+  Trash2,
+  BookOpen,
+  Play,
+  Check,
+  ArrowRight,
+  ChevronRight,
+  Layers,
+} from "lucide-react";
 import { supabase } from "../../lib/supabaseClient";
 import DownloadButton from "../../components/DownloadButton";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 
-/* ─── Series meta ────────────────────────────────────────────── */
 const MANGA_META = [
   {
     id: 1,
     title: "SPECTRAL RIFT",
+    verb: "Manga · Vol. I",
     cover: "/spectral_rift_cover.jpeg",
     description:
       "Shadows leak into Nairobi. Squad 7 races against a growing rift between worlds — and the darkness is learning to hunt.",
     genre: ["Supernatural", "Action", "Urban Fantasy"],
     status: "Ongoing",
-    color: "#8B5CF6",
-    accentRgb: "139,92,246",
+    color: "#A78BFA",
+    rgb: "167,139,250",
   },
   {
     id: 2,
     title: "URITHI",
+    verb: "Manga · Dark Fantasy",
     cover: "/urithi_cover.jpeg",
     description:
       "Ancient bloodlines wake to a modern reckoning. Heritage becomes power. Legacy becomes curse. Some gifts are chains.",
     genre: ["Dark Fantasy", "Drama", "Heritage"],
     status: "Ongoing",
-    color: "#F59E0B",
-    accentRgb: "245,158,11",
+    color: "#F5A524",
+    rgb: "245,165,36",
   },
   {
     id: 3,
     title: "KATIKATI",
+    verb: "Manhwa · Supernatural",
     cover: "/katikati_cover.jpeg",
     description:
       "Nine young Kenyans. An endless mall. No memory of how they got there. They must escape Katikati — the in between — without knowing that getting out comes at a cost.",
     genre: ["Supernatural", "Mystery", "Thriller"],
     status: "Coming Soon",
-    color: "#EC4899",
-    accentRgb: "236,72,153",
+    color: "#FF6B9D",
+    rgb: "255,107,157",
   },
 ];
 
-/* ═══════════════════════════════════════════════════════════════ */
 function LibraryContent() {
   const searchParams = useSearchParams();
   const urlMangaId = searchParams.get("manga");
 
   const [chapters, setChapters] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeManga, setActiveManga] = useState<number>(
-    urlMangaId ? parseInt(urlMangaId) : 1
-  );
+  const [activeManga, setActiveManga] = useState<number>(urlMangaId ? parseInt(urlMangaId) : 1);
   const [readingHistory, setReadingHistory] = useState<Record<string, any>>({});
 
   const series = MANGA_META.find((s) => s.id === activeManga) || MANGA_META[0];
 
   useEffect(() => {
     const hist = localStorage.getItem("user_reading_history");
-    if (hist) setReadingHistory(JSON.parse(hist));
+    if (hist) {
+      try {
+        setReadingHistory(JSON.parse(hist));
+      } catch {
+        /* ignore bad history */
+      }
+    }
   }, []);
+
+  useEffect(() => {
+    if (urlMangaId && MANGA_META.some((m) => m.id === parseInt(urlMangaId))) {
+      setActiveManga(parseInt(urlMangaId));
+    }
+  }, [urlMangaId]);
 
   const clearAllOffline = async () => {
     if (!confirm("This will delete ALL downloaded chapters from your device. Proceed?")) return;
@@ -105,369 +124,284 @@ function LibraryContent() {
   const lastReadChapter = readingHistory[String(activeManga)]?.chapter;
 
   return (
-    <div style={{ minHeight: "100vh", background: "#03010C", color: "#fff", fontFamily: "'DM Sans', sans-serif" }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&display=swap');
-        .bb { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.04em; }
-        .halftone { background-image: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1px); background-size: 20px 20px; }
-        .ch-card { transition: background 0.18s, border-color 0.18s; }
-        .ch-card:hover { background: rgba(255,255,255,0.045) !important; }
-        .series-tab:hover .tab-cover { opacity: 0.45 !important; }
-        @keyframes shimmer {
-          0%   { transform: translateX(-100%); }
-          100% { transform: translateX(200%); }
-        }
-        .skeleton::after {
-          content: ''; position: absolute; inset: 0;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.04), transparent);
-          animation: shimmer 1.6s infinite;
-        }
-      `}</style>
-
-      {/* Fixed halftone background */}
-      <div className="halftone" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none" }} />
-      {/* Series ambient glow */}
-      <div style={{
-        position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none",
-        background: `radial-gradient(ellipse 70% 40% at 50% 0%, rgba(${series.accentRgb},0.07) 0%, transparent 60%)`,
-        transition: "background 0.6s ease",
-      }} />
-
-      {/* ── Sticky top bar ── */}
-      <div style={{
-        position: "sticky", top: 0, zIndex: 40,
-        background: "rgba(3,1,12,0.94)", backdropFilter: "blur(24px)",
-        borderBottom: "1px solid rgba(255,255,255,0.07)",
-        padding: "13px 0",
-      }}>
-        <div style={{ maxWidth: 960, margin: "0 auto", padding: "0 1.5rem", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <Link href="/" style={{
-              width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center",
-              border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.04)",
-              borderRadius: 2, color: "rgba(255,255,255,0.55)", transition: "all 0.2s",
-            }}>
-              <ArrowLeft size={17} />
-            </Link>
+    <main className="relative min-h-screen">
+      {/* Header */}
+      <section className="relative overflow-hidden border-b border-line">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ background: `radial-gradient(60% 70% at 80% 0%, rgba(${series.rgb},0.16), transparent 70%)` }}
+        />
+        <div className="dot-grid pointer-events-none absolute inset-0 opacity-50" />
+        <div className="wrap relative py-12 lg:py-16">
+          <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <div className="bb" style={{ fontSize: 19, letterSpacing: "0.08em", color: "#fff", lineHeight: 1 }}>Manga Library</div>
-              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.26)", marginTop: 2 }}>Jody-Verse · Choose your universe</div>
+              <p className="eyebrow">The catalogue</p>
+              <h1 className="mt-2 font-display text-5xl font-bold uppercase leading-none tracking-[-0.03em] sm:text-6xl">
+                Manga{" "}
+                <span className="font-serif font-normal italic normal-case tracking-normal" style={{ color: series.color }}>
+                  library
+                </span>
+              </h1>
+              <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted">
+                Choose your universe. Read newest chapters first, save them offline and pick up where you
+                stopped.
+              </p>
             </div>
-          </div>
-          <button onClick={clearAllOffline} style={{
-            display: "flex", alignItems: "center", gap: 6, padding: "8px 14px",
-            background: "transparent", border: "1px solid rgba(255,255,255,0.07)",
-            color: "rgba(255,255,255,0.28)", cursor: "pointer", borderRadius: 2,
-            fontSize: 10, fontWeight: 600, letterSpacing: "0.1em",
-          }}>
-            <Trash2 size={11} /> Clear Offline
-          </button>
-        </div>
-      </div>
-
-      <div style={{ maxWidth: 960, margin: "0 auto", padding: "44px 1.5rem 80px", position: "relative", zIndex: 1 }}>
-
-        {/* ── Series switcher ── */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 14, marginBottom: 32 }}>
-          {MANGA_META.map((ser) => (
             <button
-              key={ser.id}
-              onClick={() => setActiveManga(ser.id)}
-              className="series-tab"
-              style={{ border: "none", cursor: "pointer", padding: 0, background: "transparent", textAlign: "left" }}
+              type="button"
+              onClick={clearAllOffline}
+              className="btn btn-ghost btn-sm text-muted"
             >
-              <div style={{
-                position: "relative", borderRadius: 2, overflow: "hidden",
-                border: activeManga === ser.id
-                  ? `2px solid rgba(${ser.accentRgb},0.65)`
-                  : "2px solid rgba(255,255,255,0.06)",
-                boxShadow: activeManga === ser.id
-                  ? `4px 4px 0 rgba(${ser.accentRgb},0.22)`
-                  : "4px 4px 0 rgba(0,0,0,0.3)",
-                transition: "all 0.3s",
-              }}>
-                {/* Cover thumbnail */}
-                <div style={{ height: 120, position: "relative", overflow: "hidden" }}>
-                  <div
-                    className="tab-cover"
-                    style={{
-                      position: "absolute", inset: 0,
-                      backgroundImage: `url('${ser.cover}')`,
-                      backgroundSize: "cover", backgroundPosition: "center top",
-                      opacity: activeManga === ser.id ? 0.7 : 0.22,
-                      transition: "opacity 0.3s",
-                    }}
-                  />
-                  <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, transparent 20%, rgba(3,1,12,0.92) 100%)" }} />
-                  {activeManga === ser.id && (
-                    <div style={{
-                      position: "absolute", top: 10, right: 10,
-                      width: 22, height: 22, borderRadius: "50%",
-                      background: ser.color, display: "flex", alignItems: "center", justifyContent: "center",
-                      boxShadow: `0 0 12px rgba(${ser.accentRgb},0.8)`,
-                    }}>
-                      <Check size={11} color="#000" strokeWidth={3} />
-                    </div>
-                  )}
-                  {/* Series number */}
-                  <div className="bb" style={{
-                    position: "absolute", bottom: 10, left: 14,
-                    fontSize: 11, letterSpacing: "0.25em",
-                    color: activeManga === ser.id ? ser.color : "rgba(255,255,255,0.25)",
-                    transition: "color 0.3s",
-                  }}>ID: 0{ser.id}</div>
-                </div>
-                {/* Label */}
-                <div style={{
-                  padding: "13px 14px",
-                  background: activeManga === ser.id
-                    ? `rgba(${ser.accentRgb},0.07)`
-                    : "rgba(255,255,255,0.02)",
-                  transition: "background 0.3s",
-                }}>
-                  <div className="bb" style={{
-                    fontSize: 17, letterSpacing: "0.06em",
-                    color: activeManga === ser.id ? "#fff" : "rgba(255,255,255,0.4)",
-                    marginBottom: 5, transition: "color 0.3s",
-                  }}>{ser.title}</div>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {ser.genre.slice(0, 2).map((g) => (
-                      <span key={g} style={{
-                        fontSize: 9, fontWeight: 600, letterSpacing: "0.12em",
-                        textTransform: "uppercase",
-                        color: activeManga === ser.id ? ser.color : "rgba(255,255,255,0.22)",
-                        transition: "color 0.3s",
-                      }}>{g}</span>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <Trash2 size={13} /> Clear offline
             </button>
-          ))}
+          </div>
+
+          {/* Series switcher */}
+          <div className="mt-10 grid gap-3 sm:grid-cols-3">
+            {MANGA_META.map((ser) => {
+              const on = activeManga === ser.id;
+              return (
+                <button
+                  key={ser.id}
+                  type="button"
+                  onClick={() => setActiveManga(ser.id)}
+                  className="group relative overflow-hidden rounded-2xl border p-0 text-left transition-all"
+                  style={{
+                    borderColor: on ? `rgba(${ser.rgb},0.65)` : undefined,
+                    borderWidth: 1,
+                    boxShadow: on ? `0 12px 40px rgba(${ser.rgb},0.14)` : undefined,
+                  }}
+                >
+                  <div className="relative h-36 overflow-hidden bg-ink-3">
+                    <img
+                      src={ser.cover}
+                      alt={ser.title}
+                      className="h-full w-full object-cover object-top transition-all duration-500"
+                      style={{ opacity: on ? 0.85 : 0.35 }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-ink-2 via-ink-2/40 to-transparent" />
+                    <span
+                      className="absolute left-3 top-3 rounded-full px-2.5 py-1 font-display text-[10px] font-semibold tracking-[0.16em] backdrop-blur"
+                      style={{ color: on ? ser.color : "#a29d92", background: "rgba(10,10,12,0.65)" }}
+                    >
+                      0{ser.id}
+                    </span>
+                    {on && (
+                      <span
+                        className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full text-ink"
+                        style={{ background: ser.color }}
+                      >
+                        <Check size={13} strokeWidth={3} />
+                      </span>
+                    )}
+                  </div>
+                  <div className="bg-ink-2 p-4">
+                    <div className="font-display text-lg font-bold uppercase tracking-wide">{ser.title}</div>
+                    <div className="mt-1 text-[11px] text-faint">{ser.verb}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
+      </section>
 
-        {/* ── Active series hero panel ── */}
+      <div className="wrap py-10 lg:py-14">
+        {/* Active series panel */}
         <AnimatePresence mode="wait">
-          <motion.div
+          <motion.section
             key={activeManga}
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.4 }}
-            style={{
-              display: "flex", gap: 24, marginBottom: 36,
-              padding: "22px", borderRadius: 2,
-              border: `1px solid rgba(${series.accentRgb},0.22)`,
-              background: `rgba(${series.accentRgb},0.05)`,
-              boxShadow: `5px 5px 0 rgba(${series.accentRgb},0.12)`,
-              position: "relative", overflow: "hidden",
-              flexWrap: "wrap",
-            }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.3 }}
+            className="card grid gap-6 p-6 sm:grid-cols-[140px_1fr] lg:grid-cols-[170px_1fr] lg:p-8"
           >
-            {/* Cover art */}
-            <div style={{
-              width: 100, flexShrink: 0, borderRadius: 2,
-              overflow: "hidden", border: `1px solid rgba(${series.accentRgb},0.35)`,
-              height: 145, position: "relative",
-              boxShadow: `3px 3px 0 rgba(0,0,0,0.5)`,
-            }}>
-              <div style={{
-                position: "absolute", inset: 0,
-                backgroundImage: `url('${series.cover}')`,
-                backgroundSize: "cover", backgroundPosition: "center top",
-              }} />
-            </div>
+            <Link
+              href={chapters.length ? `/read/${chapters[0].chapter_number}?manga=${activeManga}` : "#"}
+              className="relative block aspect-[2/3] w-full max-w-[170px] overflow-hidden rounded-2xl border"
+              style={{ borderColor: `rgba(${series.rgb},0.4)` }}
+            >
+              <img src={series.cover} alt={series.title} className="h-full w-full object-cover object-top" />
+            </Link>
 
-            {/* Series info */}
-            <div style={{ flex: 1, minWidth: 180 }}>
-              <div className="bb" style={{ fontSize: 9, letterSpacing: "0.35em", color: series.color, marginBottom: 7, opacity: 0.9 }}>Now Active</div>
-              <h2 className="bb" style={{
-                fontSize: "clamp(26px,5vw,46px)", letterSpacing: "0.04em",
-                color: "#fff", lineHeight: 0.9, marginBottom: 10,
-                textShadow: "3px 3px 0 rgba(0,0,0,0.7)",
-              }}>{series.title}</h2>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
-                {series.genre.map((g) => (
-                  <span key={g} style={{
-                    padding: "3px 9px",
-                    border: `1px solid rgba(${series.accentRgb},0.3)`,
-                    fontSize: 9, fontWeight: 600, letterSpacing: "0.14em",
-                    color: series.color, textTransform: "uppercase",
-                  }}>{g}</span>
-                ))}
-                <span style={{
-                  padding: "3px 9px", border: "1px solid rgba(255,255,255,0.1)",
-                  fontSize: 9, fontWeight: 600, letterSpacing: "0.14em",
-                  color: "rgba(255,255,255,0.38)", textTransform: "uppercase",
-                  display: "flex", alignItems: "center", gap: 5,
-                }}>
-                  <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#22C55E", display: "inline-block", boxShadow: "0 0 5px #22C55E" }} />
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-display text-[10px] font-semibold uppercase tracking-[0.22em]" style={{ color: series.color }}>
+                  Now reading
+                </p>
+                <span className="chip">
+                  <span className={series.status === "Ongoing" ? "live-dot" : "h-1.5 w-1.5 rounded-full bg-faint"} />
                   {series.status}
                 </span>
               </div>
-              <p style={{ fontSize: 12, fontWeight: 300, color: "rgba(255,255,255,0.45)", lineHeight: 1.72, maxWidth: 440 }}>
-                {series.description}
-              </p>
-              {lastReadChapter && (
-                <Link href={`/read/${lastReadChapter}?manga=${activeManga}`}
-                  style={{
-                    display: "inline-flex", alignItems: "center", gap: 6, marginTop: 14,
-                    padding: "7px 16px",
-                    background: `rgba(${series.accentRgb},0.15)`,
-                    border: `1px solid rgba(${series.accentRgb},0.4)`,
-                    boxShadow: `2px 2px 0 rgba(${series.accentRgb},0.18)`,
-                    fontFamily: "'Bebas Neue'", fontSize: 11, letterSpacing: "0.18em",
-                    color: series.color,
-                  }}>
-                  <Play size={10} fill="currentColor" /> Resume Ch. {lastReadChapter}
-                </Link>
-              )}
+              <h2 className="mt-2 font-display text-4xl font-bold uppercase leading-none tracking-tight sm:text-5xl">
+                {series.title}
+              </h2>
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {series.genre.map((g) => (
+                  <span
+                    key={g}
+                    className="rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em]"
+                    style={{ color: series.color, borderColor: `rgba(${series.rgb},0.3)` }}
+                  >
+                    {g}
+                  </span>
+                ))}
+              </div>
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">{series.description}</p>
+
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                {chapters.length > 0 && (
+                  <Link
+                    href={`/read/${lastReadChapter || chapters[0].chapter_number}?manga=${activeManga}`}
+                    className="btn btn-flame"
+                  >
+                    <Play size={14} fill="currentColor" />
+                    {lastReadChapter ? `Resume Ch. ${lastReadChapter}` : "Start Ch. 1"}
+                  </Link>
+                )}
+                <span className="text-xs text-faint">
+                  {loading ? "Loading chapters…" : `${chapters.length} chapter${chapters.length === 1 ? "" : "s"} available`}
+                </span>
+              </div>
             </div>
-          </motion.div>
+          </motion.section>
         </AnimatePresence>
 
-        {/* ── Chapter list header ── */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-          <div className="bb" style={{ fontSize: 12, letterSpacing: "0.3em", color: "rgba(255,255,255,0.28)" }}>
-            {loading ? "Loading…" : `${chapters.length} Chapter${chapters.length !== 1 ? "s" : ""}`}
-          </div>
+        {/* Chapter list */}
+        <div className="mt-12 mb-5 flex items-center justify-between">
+          <h3 className="font-display text-sm font-semibold uppercase tracking-[0.2em] text-muted">
+            Chapters
+          </h3>
           {!loading && chapters.length > 0 && (
-            <div className="bb" style={{ fontSize: 10, letterSpacing: "0.2em", color: `rgba(${series.accentRgb},0.6)` }}>
+            <span className="font-display text-[11px] uppercase tracking-[0.18em]" style={{ color: series.color }}>
               {series.title}
-            </div>
+            </span>
           )}
         </div>
 
-        {/* ── Chapter cards ── */}
         {loading ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="skeleton" style={{
-                height: 72, borderRadius: 2,
-                background: "rgba(255,255,255,0.025)",
-                border: "1px solid rgba(255,255,255,0.04)",
-                position: "relative", overflow: "hidden",
-              }} />
+          <div className="flex flex-col gap-2.5">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="skeleton h-[76px]" />
             ))}
           </div>
+        ) : chapters.length === 0 ? (
+          <div className="card flex flex-col items-center gap-3 px-6 py-16 text-center">
+            <BookOpen size={30} className="text-faint" />
+            <p className="font-display text-base font-semibold uppercase tracking-[0.16em] text-muted">
+              No chapters in this universe yet.
+            </p>
+            <p className="max-w-sm text-sm text-faint">
+              The first chapter has not dropped. Check back soon or explore another series above.
+            </p>
+          </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div className="flex flex-col gap-2.5">
             {chapters.map((chapter, idx) => {
               const isLastRead = String(chapter.chapter_number) === String(lastReadChapter);
               return (
                 <motion.div
                   key={chapter.id || chapter.chapter_number}
-                  initial={{ opacity: 0, x: -14 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.35, delay: idx * 0.04 }}
-                  className="ch-card"
-                  style={{
-                    display: "flex", alignItems: "center", justifyContent: "space-between",
-                    padding: "14px 16px", borderRadius: 2,
-                    border: isLastRead
-                      ? `1px solid rgba(${series.accentRgb},0.45)`
-                      : "1px solid rgba(255,255,255,0.06)",
-                    background: isLastRead
-                      ? `rgba(${series.accentRgb},0.07)`
-                      : "rgba(255,255,255,0.02)",
-                    position: "relative", cursor: "pointer",
-                  }}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: idx * 0.03 }}
+                  className="card card-hover group relative flex items-center justify-between gap-3 overflow-hidden px-4 py-3.5 sm:px-5"
+                  style={
+                    isLastRead
+                      ? { borderColor: `rgba(${series.rgb},0.55)`, background: `rgba(${series.rgb},0.07)` }
+                      : undefined
+                  }
                 >
-                  {/* Left accent bar for last read */}
                   {isLastRead && (
-                    <div style={{
-                      position: "absolute", left: 0, top: 0, bottom: 0, width: 3,
-                      background: series.color,
-                      boxShadow: `0 0 10px rgba(${series.accentRgb},0.7)`,
-                    }} />
+                    <span
+                      className="absolute inset-y-0 left-0 w-1"
+                      style={{ background: series.color }}
+                    />
                   )}
-
                   <Link
                     href={`/read/${chapter.chapter_number}?manga=${activeManga}`}
-                    style={{ display: "flex", alignItems: "center", gap: 14, flex: 1, minWidth: 0 }}
+                    className="flex min-w-0 flex-1 items-center gap-4"
                   >
-                    {/* Chapter number */}
-                    <div style={{
-                      width: 44, height: 44, flexShrink: 0, borderRadius: 2,
-                      background: isLastRead ? `rgba(${series.accentRgb},0.2)` : "rgba(255,255,255,0.04)",
-                      border: isLastRead ? `1px solid rgba(${series.accentRgb},0.5)` : "1px solid rgba(255,255,255,0.07)",
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                    }}>
-                      <span className="bb" style={{
-                        fontSize: 18, letterSpacing: "0.04em",
-                        color: isLastRead ? series.color : "rgba(255,255,255,0.42)",
-                      }}>{chapter.chapter_number}</span>
-                    </div>
-
-                    {/* Title + meta */}
-                    <div style={{ minWidth: 0 }}>
-                      {isLastRead && (
-                        <span style={{
-                          display: "inline-block", marginBottom: 4,
-                          padding: "2px 8px",
-                          fontFamily: "'Bebas Neue'", fontSize: 8, letterSpacing: "0.2em",
-                          background: series.color, color: "#000",
-                          boxShadow: "1px 1px 0 rgba(0,0,0,0.4)",
-                        }}>Last Read</span>
-                      )}
-                      <div style={{
-                        fontSize: 14, fontWeight: 600,
-                        color: isLastRead ? "#fff" : "rgba(255,255,255,0.68)",
-                        lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                      }}>
-                        {chapter.title || `Chapter ${chapter.chapter_number}`}
-                      </div>
+                    <span
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-ink font-display text-lg font-bold"
+                      style={isLastRead ? { color: series.color, borderColor: `rgba(${series.rgb},0.5)` } : undefined}
+                    >
+                      {chapter.chapter_number}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-sm font-semibold text-paper">
+                          {chapter.title || `Chapter ${chapter.chapter_number}`}
+                        </span>
+                        {isLastRead && (
+                          <span
+                            className="rounded-full px-2 py-0.5 font-display text-[9px] font-bold uppercase tracking-[0.14em] text-ink"
+                            style={{ background: series.color }}
+                          >
+                            Continue
+                          </span>
+                        )}
+                      </span>
                       {chapter.created_at && (
-                        <div style={{ fontSize: 10, color: "rgba(255,255,255,0.2)", marginTop: 3 }}>
-                          {new Date(chapter.created_at).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" })}
-                        </div>
+                        <span className="mt-0.5 block text-[11px] text-faint">
+                          {new Date(chapter.created_at).toLocaleDateString("en-KE", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </span>
                       )}
-                    </div>
+                    </span>
                   </Link>
 
-                  {/* Download button */}
-                  <div onClick={(e) => e.stopPropagation()} style={{ flexShrink: 0, marginLeft: 12 }}>
-                    <DownloadButton
-                      mangaId={activeManga}
-                      chapterId={chapter.chapter_number}
-                      chapterNumber={chapter.chapter_number}
-                      title={chapter.title}
-                    />
+                  <div className="flex shrink-0 items-center gap-2">
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <DownloadButton
+                        mangaId={activeManga}
+                        chapterId={chapter.chapter_number}
+                        chapterNumber={chapter.chapter_number}
+                        title={chapter.title}
+                      />
+                    </div>
+                    <Link
+                      href={`/read/${chapter.chapter_number}?manga=${activeManga}`}
+                      aria-label={`Read chapter ${chapter.chapter_number}`}
+                      className="hidden h-10 w-10 items-center justify-center rounded-full border border-line text-muted transition-all group-hover:border-paper/40 group-hover:text-paper sm:flex"
+                    >
+                      <ChevronRight size={16} />
+                    </Link>
                   </div>
                 </motion.div>
               );
             })}
-
-            {chapters.length === 0 && (
-              <div style={{
-                textAlign: "center", padding: "56px 20px",
-                border: "1px dashed rgba(255,255,255,0.07)", borderRadius: 2,
-              }}>
-                <BookOpen size={30} style={{ color: "rgba(255,255,255,0.18)", marginBottom: 14 }} />
-                <p className="bb" style={{ fontSize: 13, letterSpacing: "0.22em", color: "rgba(255,255,255,0.22)" }}>
-                  No chapters yet in this universe.
-                </p>
-              </div>
-            )}
           </div>
         )}
+
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-ink-2 p-6">
+          <div className="flex items-center gap-3">
+            <Layers size={18} className="text-flame" />
+            <p className="text-sm text-muted">Looking for folklore and long-form prose?</p>
+          </div>
+          <Link href="/novel" className="btn btn-ghost btn-sm">
+            Novel library <ArrowRight size={13} />
+          </Link>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }
 
 export default function MangaIndex() {
   return (
-    <Suspense fallback={
-      <div style={{
-        minHeight: "100vh", background: "#03010C",
-        display: "flex", alignItems: "center", justifyContent: "center",
-      }}>
-        <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: "0.35em", color: "#8B5CF6" }}>
-          Loading Library…
-        </span>
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <main className="wrap flex min-h-[60vh] items-center justify-center">
+          <span className="eyebrow">Loading library…</span>
+        </main>
+      }
+    >
       <LibraryContent />
     </Suspense>
   );

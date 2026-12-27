@@ -3,26 +3,26 @@
 import { useState, useEffect } from "react";
 import { supabase } from "../../lib/supabaseClient";
 import { useRouter } from "next/navigation";
-import { Shield, Zap, Lock, ArrowRight, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { Loader2, ArrowRight, ArrowLeft } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [pageLoading, setPageLoading] = useState(true); // New: To prevent flash of form
+  const [pageLoading, setPageLoading] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSignUp, setIsSignUp] = useState(false);
   const [msg, setMsg] = useState("");
 
-  // 1. AUTO-REDIRECT IF ALREADY LOGGED IN
   useEffect(() => {
     const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (session) {
-        // User is already logged in, send them to dashboard
         router.replace("/account");
       } else {
-        // User is guest, show the form
         setPageLoading(false);
       }
     };
@@ -35,104 +35,157 @@ export default function LoginPage() {
     setMsg("");
 
     if (isSignUp) {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-      });
+      const { error } = await supabase.auth.signUp({ email, password });
       if (error) setMsg(error.message);
-      else setMsg("Success! Check your email (or just login).");
+      else setMsg("Account created. Check your email, then sign in.");
+      setLoading(false);
     } else {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (error) setMsg(error.message);
-      else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        setMsg(error.message);
+        setLoading(false);
+      } else {
         router.push("/account");
-        router.refresh(); // Force refresh to update UI elsewhere
+        router.refresh();
       }
     }
-    setLoading(false);
   };
 
-  // 2. SHOW LOADING SCREEN WHILE CHECKING
   if (pageLoading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center text-blue-500">
-        <Loader2 className="animate-spin" size={32} />
-      </div>
+      <main className="flex min-h-screen items-center justify-center bg-ink">
+        <Loader2 className="animate-spin text-flame" size={30} />
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#050505] flex items-center justify-center p-6 text-white font-sans relative overflow-hidden">
-      
-      {/* Background Decor */}
-      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-600 to-purple-600"></div>
-      <div className="absolute bottom-10 right-10 opacity-20 animate-pulse">
-        <Shield size={200} />
-      </div>
+    <main className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2">
+      {/* Editorial side */}
+      <aside className="relative hidden overflow-hidden border-r border-line lg:block">
+        <img
+          src="/spectral_rift_cover.jpeg"
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover object-top opacity-45"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/70 to-ink/20" />
+        <div className="dot-grid absolute inset-0 opacity-50" />
 
-      <div className="w-full max-w-md bg-gray-900/80 backdrop-blur-md border border-gray-800 p-8 rounded-2xl shadow-2xl relative z-10">
-        
-        {/* Header */}
-        <div className="text-center mb-8">
-            <div className="inline-block p-3 bg-blue-600/20 rounded-full mb-4">
-                <Lock size={32} className="text-blue-500" />
-            </div>
-            <h1 className="text-2xl font-bold uppercase tracking-widest">
-                {isSignUp ? "New Contractor" : "System Access"}
-            </h1>
-            <p className="text-gray-500 text-sm mt-2 font-mono">
-                SECURE CONNECTION // SECTOR 4
+        <div className="relative flex h-full flex-col justify-between p-12">
+          <Link href="/" className="inline-flex w-fit items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-flame font-display text-base font-bold text-ink">
+              J
+            </span>
+            <span className="font-display text-sm font-bold uppercase tracking-[0.18em]">
+              Jody<span className="text-flame">—</span>Verse
+            </span>
+          </Link>
+
+          <div className="max-w-md">
+            <p className="eyebrow text-flame">Reader access</p>
+            <p className="mt-4 font-serif text-4xl italic leading-tight xl:text-5xl">
+              Every chapter you finish is a door you opened.
             </p>
+            <p className="mt-5 text-sm leading-relaxed text-muted">
+              Sign in to keep your rank, daily streak, badges and bookmarks across every device.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-6 font-display text-[11px] uppercase tracking-[0.2em] text-faint">
+            <span>04 Series</span>
+            <span>60+ Chapters</span>
+            <span>07 Characters</span>
+          </div>
         </div>
+      </aside>
 
-        {/* Form */}
-        <form onSubmit={handleAuth} className="space-y-4">
+      {/* Form side */}
+      <section className="flex items-center justify-center px-5 py-14">
+        <div className="w-full max-w-sm">
+          <Link
+            href="/"
+            className="mb-10 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-muted transition-colors hover:text-paper"
+          >
+            <ArrowLeft size={14} /> Back to home
+          </Link>
+
+          <p className="eyebrow">{isSignUp ? "New reader" : "Welcome back"}</p>
+          <h1 className="mt-2 font-display text-4xl font-bold uppercase leading-none tracking-tight">
+            {isSignUp ? "Create your account" : "Sign in to the verse"}
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-muted">
+            {isSignUp
+              ? "One account keeps your progress, streak and saved chapters."
+              : "Enter your email and password to continue reading."}
+          </p>
+
+          <form onSubmit={handleAuth} className="mt-8 space-y-4">
             <div>
-                <label className="text-xs font-bold text-gray-400 uppercase">Email</label>
-                <input 
-                    type="email" 
-                    value={email} onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-black border border-gray-700 rounded p-3 text-white focus:border-blue-500 outline-none transition mt-1"
-                    placeholder="agent@rift.com"
-                    required
-                />
+              <label htmlFor="email" className="mb-2 block font-display text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">
+                Email
+              </label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="field"
+                placeholder="you@example.com"
+                autoComplete="email"
+                required
+              />
             </div>
+
             <div>
-                <label className="text-xs font-bold text-gray-400 uppercase">Password</label>
-                <input 
-                    type="password" 
-                    value={password} onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-black border border-gray-700 rounded p-3 text-white focus:border-blue-500 outline-none transition mt-1"
-                    placeholder="••••••••"
-                    required
-                />
+              <label htmlFor="password" className="mb-2 block font-display text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">
+                Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="field"
+                placeholder="••••••••"
+                autoComplete={isSignUp ? "new-password" : "current-password"}
+                required
+              />
             </div>
 
-            {msg && <p className="text-red-400 text-xs font-bold bg-red-900/20 p-2 rounded border border-red-500/50">{msg}</p>}
+            {msg && (
+              <p className="rounded-xl border border-line bg-ink-2 px-4 py-3 text-xs leading-relaxed text-paper/85">
+                {msg}
+              </p>
+            )}
 
-            <button 
-                disabled={loading}
-                className="w-full py-4 bg-blue-600 hover:bg-blue-500 rounded-lg font-bold transition flex items-center justify-center gap-2"
-            >
-                {loading ? "Processing..." : (isSignUp ? "Register Identity" : "Authorize Login")}
-                {!loading && <ArrowRight size={18} />}
+            <button type="submit" disabled={loading} className="btn btn-flame w-full">
+              {loading ? (
+                <>
+                  <Loader2 size={15} className="animate-spin" /> Working…
+                </>
+              ) : (
+                <>
+                  {isSignUp ? "Create account" : "Sign in"} <ArrowRight size={15} />
+                </>
+              )}
             </button>
-        </form>
+          </form>
 
-        {/* Toggle */}
-        <div className="mt-6 text-center">
-            <button 
-                onClick={() => setIsSignUp(!isSignUp)}
-                className="text-gray-500 text-sm hover:text-white transition underline decoration-gray-700 underline-offset-4"
+          <p className="mt-6 text-center text-sm text-muted">
+            {isSignUp ? "Already have an account?" : "New to the Jody-verse?"}{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setIsSignUp((v) => !v);
+                setMsg("");
+              }}
+              className="font-semibold text-flame underline-offset-4 hover:underline"
             >
-                {isSignUp ? "Already have an account? Login" : "Need access? Create Account"}
+              {isSignUp ? "Sign in" : "Create one"}
             </button>
+          </p>
         </div>
-
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }

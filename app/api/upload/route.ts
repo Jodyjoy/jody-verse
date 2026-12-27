@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { S3Client, PutObjectCommand, DeleteObjectsCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
+import { isAdminAuthed } from "../../../lib/adminAuth";
 
 const s3 = new S3Client({
   region: "auto",
@@ -13,11 +14,24 @@ const s3 = new S3Client({
 const BUCKET = process.env.R2_BUCKET_NAME!;
 const R2_PUBLIC = process.env.NEXT_PUBLIC_R2_PUBLIC_URL!;
 
+function storageMissing(): string | null {
+  const missing = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME", "NEXT_PUBLIC_R2_PUBLIC_URL"]
+    .filter((k) => !process.env[k]);
+  return missing.length ? `Storage is not configured. Add these to .env.local: ${missing.join(", ")}` : null;
+}
+
 /* ── POST /api/upload  ──────────────────────────────────────────
    Body: FormData with `file` (Blob) and `path` (string)
    Returns: { url: string }
 ─────────────────────────────────────────────────────────────── */
 export async function POST(req: NextRequest) {
+  if (!isAdminAuthed(req)) {
+    return NextResponse.json({ error: "Unauthorized. Sign in to the admin dashboard." }, { status: 401 });
+  }
+  const missing = storageMissing();
+  if (missing) {
+    return NextResponse.json({ error: missing }, { status: 503 });
+  }
   try {
     const form = await req.formData();
     const file = form.get("file") as File | null;
@@ -49,6 +63,13 @@ export async function POST(req: NextRequest) {
    Deletes all objects under that prefix from R2.
 ─────────────────────────────────────────────────────────────── */
 export async function DELETE(req: NextRequest) {
+  if (!isAdminAuthed(req)) {
+    return NextResponse.json({ error: "Unauthorized. Sign in to the admin dashboard." }, { status: 401 });
+  }
+  const missing = storageMissing();
+  if (missing) {
+    return NextResponse.json({ error: missing }, { status: 503 });
+  }
   try {
     const { prefix } = await req.json();
     if (!prefix) {

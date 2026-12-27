@@ -1,42 +1,48 @@
-import type { Metadata } from "next";
-import { Bebas_Neue, Cinzel, DM_Sans } from "next/font/google";
-// @ts-ignore: allow side-effect CSS import in Next.js app directory
+import type { Metadata, Viewport } from "next";
+import { Space_Grotesk, DM_Sans, Instrument_Serif } from "next/font/google";
 import "./globals.css";
-import { DownloadProvider } from "../components/DownloadProvider"; 
-import { GlobalEffects } from "../components/GlobalEffects"; 
+import { DownloadProvider } from "../components/DownloadProvider";
+import { GlobalEffects } from "../components/GlobalEffects";
+import { SiteNav, SiteFooter } from "../components/SiteNav";
 import Script from "next/script";
 
-// --- ULTRA-PREMIUM DIGITAL SERIAlIZATION FONTS ---
-const bebasNeue = Bebas_Neue({
-  weight: "400",
+const display = Space_Grotesk({
   subsets: ["latin"],
-  variable: "--font-bebas-neue",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-space-grotesk",
 });
 
-const cinzel = Cinzel({
-  subsets: ["latin"],
-  variable: "--font-cinzel",
-});
-
-const dmSans = DM_Sans({
+const sans = DM_Sans({
   subsets: ["latin"],
   variable: "--font-dm-sans",
 });
 
+const serif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument-serif",
+});
+
 export const metadata: Metadata = {
-  title: "Project Rift | The Jody-verse",
-  description: "Experience the raw energy of Project Rift and the deep lore of Urithi. The official creative universe of Joseph Kamau.",
+  metadataBase: new URL("https://jody-verse.vercel.app"),
+  title: {
+    default: "Jody-verse — Manga, Novels & Lore",
+    template: "%s · Jody-verse",
+  },
+  description:
+    "The official home of Spectral Rift, Urithi, Katikati and Tales of the 47. Read new chapters, follow the squad and explore the Jody-verse.",
   openGraph: {
-    title: "Project Rift | The Jody-verse",
-    description: "Read the latest manga chapters and novels from the Jody-verse.",
+    title: "Jody-verse — Manga, Novels & Lore",
+    description: "Read Spectral Rift, Urithi, Katikati and Tales of the 47.",
     url: "https://jody-verse.vercel.app",
     siteName: "Jody-verse",
     images: [
       {
-        url: "/opengraph-image.png", 
+        url: "/opengraph-image.jpg",
         width: 1200,
         height: 630,
-        alt: "Project Rift Banner",
+        alt: "Jody-verse",
       },
     ],
     locale: "en_US",
@@ -44,14 +50,16 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Project Rift | The Jody-verse",
-    description: "Read the latest manga chapters and novels from the Jody-verse.",
-    images: ["/opengraph-image.png"], 
+    title: "Jody-verse — Manga, Novels & Lore",
+    description: "Read Spectral Rift, Urithi, Katikati and Tales of the 47.",
+    images: ["/opengraph-image.jpg"],
   },
 };
 
-export const viewport = {
-  themeColor: "#05030f",
+export const viewport: Viewport = {
+  themeColor: "#0a0a0c",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -60,25 +68,23 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${bebasNeue.variable} ${cinzel.variable} ${dmSans.variable} antialiased`}
-        style={{ backgroundColor: "#05030f" }}
-      >
+    <html lang="en" className={`${display.variable} ${sans.variable} ${serif.variable}`}>
+      <body className="min-h-screen bg-ink text-paper font-sans antialiased">
         <DownloadProvider>
           <GlobalEffects />
+          <SiteNav />
           {children}
+          <SiteFooter />
         </DownloadProvider>
 
-        {/* 👇 Service Worker Background Boot Loader (Survives post-build injector pipeline) 👇 */}
         <Script id="register-sw" strategy="afterInteractive">
           {`
             if ('serviceWorker' in navigator) {
               window.addEventListener('load', function() {
                 navigator.serviceWorker.register('/sw.js').then(function(registration) {
-                  console.log('Rift ServiceWorker online and authorized with scope: ', registration.scope);
+                  console.log('ServiceWorker ready: ', registration.scope);
                 }, function(err) {
-                  console.error('ServiceWorker boot crash: ', err);
+                  console.error('ServiceWorker boot error: ', err);
                 });
               });
             }

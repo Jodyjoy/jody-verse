@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import webpush from 'web-push';
 import { createClient } from '@supabase/supabase-js';
+import { isAdminAuthed } from '../../../lib/adminAuth';
 
 // 1. Initialize Supabase Admin (Needs to fetch from the vault)
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -17,6 +18,9 @@ webpush.setVapidDetails(
 );
 
 export async function POST(req: Request) {
+  if (!isAdminAuthed(req)) {
+    return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
+  }
   try {
     const { title, body, url } = await req.json();
 
